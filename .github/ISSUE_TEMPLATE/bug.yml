@@ -1,0 +1,19 @@
+name: Erro
+description: Algo não funciona como esperado
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: O que aconteceu, e o que você esperava?
+      description: Não inclua dados pessoais nos textos de exemplo.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Passos para reproduzir
+  - type: input
+    attributes:
+      label: Versões
+      placeholder: Crivo 0.3.0, Python 3.14, Fedora 45
+    validations:
+      required: true

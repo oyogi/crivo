@@ -1,0 +1,9 @@
+name: Ideia
+description: Sugira uma melhoria
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: O que você gostaria de fazer e hoje não consegue?
+    validations:
+      required: true
