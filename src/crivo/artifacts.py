@@ -3,6 +3,7 @@
 import shutil
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
@@ -16,8 +17,8 @@ def ensure_model(path: Path) -> Path:
     if path.exists():
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".download")
-    try:
+    with TemporaryDirectory(dir=path.parent) as scratch:
+        temporary = Path(scratch) / "model.download"
         try:
             with (
                 urlopen(MODEL_URL, timeout=60) as response,
@@ -59,6 +60,4 @@ def ensure_model(path: Path) -> Path:
         if sha256(temporary) != MODEL_SHA256:
             raise ValueError("o modelo baixado não corresponde à release")
         temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
     return path

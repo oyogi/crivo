@@ -2,10 +2,11 @@
 
 import hashlib
 import io
+from pathlib import Path
 
 import pytest
 
-from crivo import artifacts
+from crivo import artifacts, data
 
 
 def test_demo_download_is_verified_and_atomic(tmp_path, monkeypatch):
@@ -51,9 +52,47 @@ def test_private_release_uses_authenticated_download(tmp_path, monkeypatch):
         assert command[:4] == ["gh", "release", "download", "v0.3.0"]
         assert "oyogi/crivo" in command
         assert kwargs["timeout"] == 120
-        path.with_suffix(".download").write_bytes(content)
+        Path(command[command.index("--output") + 1]).write_bytes(content)
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(artifacts, "urlopen", private)
     monkeypatch.setattr(artifacts.subprocess, "run", authenticated)
     assert artifacts.ensure_model(path).read_bytes() == content
+
+
+@pytest.mark.parametrize(
+    "module, fetch, checksum, filename, sibling",
+    [
+        (
+            artifacts,
+            artifacts.ensure_model,
+            "MODEL_SHA256",
+            "modelo.pkl",
+            "modelo.download",
+        ),
+        (data, data.download, "SOURCE_SHA256", "base.csv", "base.part"),
+    ],
+)
+def test_temporario_exclusivo(
+    tmp_path, monkeypatch, module, fetch, checksum, filename, sibling
+):
+    outro = tmp_path / sibling
+    outro.write_bytes(b"preservar")
+
+    def falha(*args, **kwargs):
+        raise OSError("sem rede")
+
+    monkeypatch.setattr(module, "urlopen", falha)
+    with pytest.raises(OSError, match="sem rede"):
+        fetch(tmp_path / filename)
+    assert outro.read_bytes() == b"preservar"
+
+    content = b"dados ficticios"
+    monkeypatch.setattr(module, checksum, hashlib.sha256(content).hexdigest())
+    monkeypatch.setattr(module, "urlopen", lambda *args, **kwargs: io.BytesIO(content))
+    assert fetch(tmp_path / filename).read_bytes() == content
+    assert outro.read_bytes() == b"preservar"
+    assert fetch(tmp_path / "outro" / sibling).read_bytes() == content
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted(
+        [sibling, filename, "outro"]
+    )
