@@ -7,6 +7,7 @@ import unicodedata
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
 SOURCE_REVISION = "4639429ec698d7821fc99a0bc665fa213d9fcd5a"
@@ -28,16 +29,14 @@ def download(path: Path) -> Path:
             raise ValueError("o csv existente não confere com o checksum da fonte")
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".part")
-    try:
+    with TemporaryDirectory(dir=path.parent) as scratch:
+        temporary = Path(scratch) / "corpus.part"
         with urlopen(SOURCE_URL, timeout=120) as response, temporary.open("wb") as out:
             while chunk := response.read(1024 * 1024):
                 out.write(chunk)
         if sha256(temporary) != SOURCE_SHA256:
             raise ValueError("download incompleto ou fonte diferente do esperado")
         temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
     return path
 
 
