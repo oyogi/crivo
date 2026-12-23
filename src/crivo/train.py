@@ -279,7 +279,7 @@ def load_bundle(path: Path) -> dict:
             bundle = pickle.load(handle)
         except (EOFError, pickle.UnpicklingError) as error:
             raise ValueError(mensagem) from error
-    required = {"model", "threshold", "reference", "sklearn_version"}
+    required = {"model", "threshold", "sklearn_version"}
     if not isinstance(bundle, dict) or not required.issubset(bundle):
         raise ValueError(mensagem)
     if bundle["sklearn_version"] != sklearn.__version__:
