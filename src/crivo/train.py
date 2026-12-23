@@ -270,8 +270,18 @@ e textos mais longos. Esses recortes são diagnósticos, sem retreino por recort
 
 def load_bundle(path: Path) -> dict:
     # pickle só deve ser aberto quando o arquivo foi produzido por você
+    mensagem = (
+        f"modelo incompleto ou inválido em {path}. "
+        "Confira o arquivo ou use um novo caminho para a demo."
+    )
     with path.open("rb") as handle:
-        bundle = pickle.load(handle)
+        try:
+            bundle = pickle.load(handle)
+        except (EOFError, pickle.UnpicklingError) as error:
+            raise ValueError(mensagem) from error
+    required = {"model", "threshold", "reference", "sklearn_version"}
+    if not isinstance(bundle, dict) or not required.issubset(bundle):
+        raise ValueError(mensagem)
     if bundle["sklearn_version"] != sklearn.__version__:
         raise ValueError(
             "versão de scikit-learn diferente da usada no treino; retreine o modelo"
