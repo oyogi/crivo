@@ -4,9 +4,10 @@
 
 **Análise de sentimentos em português com indicação de revisão humana.**
 
-![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776ab?logo=python&logoColor=white)
-[![Versão](https://img.shields.io/github/v/release/oyogi/crivo?color=1a5fb4&label=vers%C3%A3o)](https://github.com/oyogi/crivo/releases/latest)
-[![Checagens](https://github.com/oyogi/crivo/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/oyogi/crivo/actions/workflows/checks.yml)
+<a href="https://github.com/oyogi/crivo/actions/workflows/checks.yml"><img src="https://github.com/oyogi/crivo/actions/workflows/checks.yml/badge.svg?branch=main" alt="Checagens" align="middle"></a>
+`Python 3.12+`
+[`Última versão`](https://github.com/oyogi/crivo/releases/latest)
+[`Código MIT`](LICENSE)
 
 [**Testar no navegador**](https://oyogi.github.io/crivo/) · [Exemplos](https://oyogi.github.io/crivo/#/exemplos) · [Resultados](#resultados) · [Rodar localmente](#executar-localmente)
 
