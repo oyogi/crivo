@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
+    <meta name="description" content="Escreva uma avaliação de compra e veja como o Crivo identifica elogios, críticas e comentários que pedem revisão.">
     <title>Avaliar compra · Crivo</title>
     @@head@@
     <link rel="icon" href="/mark.svg" type="image/svg+xml">
@@ -119,14 +120,11 @@
                 </div>
               </div>
               <p id="error" role="alert" hidden></p>
-              <div class="send">
-                <button id="submit" type="submit" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter"
-                  title="Enviar com Ctrl + Enter ou ⌘ + Enter">
-                  <span id="verb">Enviar avaliação</span>
-                  <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
-                </button>
-                <p id="guide" class="privacy">Simulação local.<br> Nada será publicado.</p>
-              </div>
+              <button id="submit" type="submit" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter"
+                title="Enviar com Ctrl + Enter ou ⌘ + Enter">
+                <span id="verb">Enviar avaliação</span>
+                <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+              </button>
             </form>
             <p id="announcement" role="status" class="sr" aria-atomic="true"></p>
             @@receipt@@
@@ -138,7 +136,7 @@
     </main>
 
     <footer class="shell">
-      <span class="credits">Crivo <span>·</span> @@model@@</span>
+      <p id="guide">Nada será publicado.</p>
       <a href="/exemplos" data-page>Dados e fontes</a>
       <a class="repository" href="https://github.com/oyogi/crivo" rel="noreferrer">
         GitHub
@@ -154,7 +152,7 @@
         <li><strong>Escreva sua opinião.</strong> Você pode editar o exemplo ou começar do zero. A nota é opcional. Use Ctrl + Enter ou ⌘ + Enter para enviar.</li>
         <li><strong>Veja a análise da loja.</strong> Só o comentário entra no modelo. Quando faltam elementos para decidir se a avaliação é positiva ou negativa, o Crivo pede revisão.</li>
       </ol>
-      <p>Nada é publicado. Os rascunhos ficam nesta aba até você recarregar ou fechar a página.</p>
+      <p>Os rascunhos ficam nesta aba até você recarregar ou fechar a página.</p>
     </dialog>
     <dialog id="lightbox" aria-label="Ilustração ampliada do produto">
       <form method="dialog"><button aria-label="Fechar ilustração" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>

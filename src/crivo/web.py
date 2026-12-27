@@ -4,7 +4,6 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 
-from .artifacts import VERSION
 from .model import MAX_TEXT_CHARS, predict
 
 MAX_BODY_BYTES = 32 * 1024
@@ -43,7 +42,12 @@ def render_page(published: bool, *, inline_head: str | None = None) -> str:
         .replace("@@receipt@@", read("receipt.html"))
         .replace("@@results@@", read("results.html"))
         .replace("@@metrics@@", read("results.json"))
-        .replace("@@model@@", f"Modelo {VERSION}" if published else "Modelo local")
+        .replace(
+            "@@model_note@@",
+            ""
+            if published
+            else "Você está usando um modelo local. Esta tabela descreve o modelo publicado. ",
+        )
     )
 
 

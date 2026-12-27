@@ -263,11 +263,8 @@ footer .icon {
   width: 0.84rem;
   height: 0.84rem;
 }
-.credits {
+#guide {
   margin-right: auto;
-}
-.credits span {
-  margin-inline: 0.34rem;
 }
 dialog button {
   display: grid;
@@ -366,8 +363,8 @@ dialog p {
   dialog {
     padding: 1rem;
   }
-  .credits span {
-    margin-inline: 0.12rem;
+  #guide {
+    flex-basis: 100%;
   }
 }
 @container (max-width:19rem) {

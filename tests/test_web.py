@@ -6,7 +6,7 @@ import json
 import pytest
 
 from crivo.model import build_model
-from crivo.web import MAX_BODY_BYTES, make_handler
+from crivo.web import MAX_BODY_BYTES, make_handler, render_page
 
 
 class FakeSocket:
@@ -172,7 +172,7 @@ def test_views_include_sources_and_identify_local_models(handler, page):
     assert status == 200
     html = response.decode()
     assert f'data-view="{page}"' in html
-    assert "Modelo local" in html
+    assert "Você está usando um modelo local" in html
     assert "@@" not in html
     for row, product in (
         (14, 29302228),
@@ -185,6 +185,17 @@ def test_views_include_sources_and_identify_local_models(handler, page):
         assert f"Registro {row} · Produto {product}" in html
     assert "4639429ec698d7821fc99a0bc665fa213d9fcd5a/B2W-Reviews01.csv" in html
     assert "CC BY-NC-SA 4.0" in html
+
+
+def test_published_page_keeps_notice_in_footer_only():
+    html = render_page(published=True)
+    before, footer = html.split("<footer")
+    assert "Simulação local" not in html
+    assert "Modelo local" not in html
+    assert "Nada será publicado." not in before
+    assert 'id="guide">Nada será publicado.</p>' in footer.split("</footer>")[0]
+    assert "Decisões da versão" not in html
+    assert "Modelo " not in footer.split("</footer>")[0]
 
 
 def test_demo_summary_matches_published_reports():

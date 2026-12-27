@@ -8,7 +8,6 @@ function setupResults(metrics) {
   const pct = (n) => decimal(n * 100) + "%";
   const reviews = b2w.rows - b2w.accepted;
   const captured = b2w.forced_errors - b2w.errors;
-  byId("version").textContent = metrics.version;
   byId("summary").textContent =
     "No teste da B2W, os " +
     pct(reviews / b2w.rows) +

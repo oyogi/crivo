@@ -7,7 +7,7 @@ import unicodedata
 from html import escape
 from pathlib import Path
 
-from crivo.artifacts import RELEASE_MODEL, VERSION, ensure_model
+from crivo.artifacts import RELEASE_MODEL, ensure_model
 from crivo.train import load_bundle
 from crivo.web import ASSETS, SCRIPTS, STYLES, render_page
 
@@ -59,7 +59,6 @@ def export_page(bundle):
         f"<style>{css}</style>"
     )
     html = render_page(published=True, inline_head=head)
-    html = html.replace(f"Modelo {VERSION}", f"Modelo {VERSION} · Offline")
     for url, mime in ASSETS.items():
         if mime.startswith("image/"):
             html = html.replace(url, data_uri(url[1:], mime))

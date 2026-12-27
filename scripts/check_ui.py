@@ -32,6 +32,8 @@ def audit(page, axe):
 def check_shop(page):
     field = page.get_by_role("textbox", name="Seu comentário")
     expect(field).to_be_visible()
+    expect(page.locator("footer #guide")).to_have_text("Nada será publicado.")
+    expect(field).to_have_accessible_description("Nada será publicado. 86 / 10.000")
     expect(page.locator("#result")).to_be_hidden()
     page.keyboard.press("Tab")
     expect(page.get_by_text("Pular para o conteúdo")).to_be_focused()
@@ -202,7 +204,8 @@ def check_portable(page, texts, labels):
     bundle = {"model": model, "threshold": 0.81}
     requests = []
     page.on("request", lambda request: requests.append(request.url))
-    page.set_content(export_page(bundle))
+    html = export_page(bundle)
+    page.set_content(html)
     expect(page.locator("#submit")).to_be_visible()
     assert page.locator("#product-photo").evaluate("img => img.naturalWidth > 0")
     page.locator("#text").fill("😍" * 8190)
@@ -223,6 +226,21 @@ def check_portable(page, texts, labels):
     page.get_by_role("button", name="Analisar emojis").click()
     expect(page.locator("#reason")).to_contain_text("nenhum termo")
     assert not requests
+
+    # o Pages serve uma única página em um subdiretório, inclusive após recarregar
+    site = "https://example.test/crivo/"
+    page.route(site, lambda route: route.fulfill(content_type="text/html", body=html))
+    page.goto(site + "#/resultados")
+    expect(page.locator("#slider")).to_be_visible()
+    page.get_by_role("link", name="Exemplos").click()
+    expect(page).to_have_url(site + "#/exemplos")
+    page.reload()
+    expect(page.locator("#samples")).to_be_visible()
+    page.get_by_role("link", name="Avaliar compra").click()
+    page.locator("#text").fill("produto ótimo")
+    page.locator("#submit").click()
+    expect(page.locator("#decision")).to_have_text("Avaliação positiva")
+    assert requests == [site, site]
 
 
 def main():
