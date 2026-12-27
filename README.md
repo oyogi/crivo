@@ -1,10 +1,13 @@
 # Crivo
 
+[**Avaliar uma compra no GitHub Pages**](https://oyogi.github.io/crivo/) · [Exemplos](https://oyogi.github.io/crivo/#/exemplos) · [Resultados](https://oyogi.github.io/crivo/#/resultados)
+
 O que acontece depois que você envia uma avaliação de compra? O Crivo lê o
 comentário em português e ajuda a loja a decidir quais opiniões precisam de
-revisão humana. Roda em CPU e mantém o texto no dispositivo.
+revisão humana. No site, o navegador faz a análise no seu dispositivo. O
+comentário e as estrelas ficam na aba.
 
-No teste da B2W, a versão 0.3.0 separou **1.724 de 16.988 avaliações para
+No teste da B2W, o Crivo separou **1.724 de 16.988 avaliações para
 revisão** (10,15%). Nesse grupo estavam **536 dos 797 erros** que o modelo
 cometeria se classificasse tudo. Nas outras 15.264 avaliações, o erro foi de
 **1,71%**. O estudo não mediu o acerto dos revisores humanos.
@@ -23,7 +26,7 @@ modelo publicado e gera um único arquivo, `artifacts/crivo.html`.
 
 Abra o HTML em um navegador moderno. Quem recebe o arquivo pode testar textos,
 comparar exemplos e simular o limiar sem instalar Python e sem internet.
-[Como conferimos a versão portátil](docs/verificacao.md#interface).
+[Como conferimos a versão portátil](docs/verificacao.md#interface) · [Publicação no Pages](docs/verificacao.md#github-pages)
 
 ## Rodar o servidor local
 

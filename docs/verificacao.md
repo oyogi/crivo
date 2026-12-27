@@ -87,3 +87,23 @@ O [script de comparação](../scripts/check_export.py) confere os arquivos
 por SHA-256 e identifica a posição de uma eventual divergência sem imprimir
 o comentário. Para incluir a Olist, obtenha o [CSV documentado](dados.md)
 em `data/olist_order_reviews_dataset.csv` e acrescente `--olist` ao último comando.
+
+## GitHub Pages
+
+O [site](https://oyogi.github.io/crivo/) usa o mesmo HTML portátil. O navegador
+baixa a página com os pesos do modelo, as fontes e as ilustrações. O cálculo
+acontece na aba. Os comentários e as estrelas não são enviados ao GitHub.
+O endereço mantém o prefixo `/crivo/` ao abrir [Exemplos](https://oyogi.github.io/crivo/#/exemplos)
+ou [Resultados](https://oyogi.github.io/crivo/#/resultados), inclusive ao recarregar.
+
+O [fluxo Publicar Crivo](https://github.com/oyogi/crivo/blob/gh-pages/.github/workflows/pages.yml)
+na branch `gh-pages` usa uma revisão específica do código. Para atualizar o
+site, altere o `ref` do passo `actions/checkout` para o SHA completo de um
+commit já testado e envie a alteração nessa branch. Um push na `main` não
+troca a versão do site.
+
+O fluxo executa `scripts/export_demo.py`, confere o modelo por SHA-256 e
+publica somente `index.html`. O corpus, os arquivos de treino e o HTML
+gerado ficam fora do Git. Confirme a conclusão de **Publicar Crivo** na
+[aba Actions](https://github.com/oyogi/crivo/actions) e teste a página com
+o exemplo do fone. O recibo deve recomendar revisão, com score 0,5078.
