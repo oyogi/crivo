@@ -54,11 +54,15 @@ refaz a curva de validação e extrai dos relatórios as contagens usadas na tel
 A simulação da interface usa apenas a curva da validação. O teste e a Olist
 continuam fixos, mesmo quando o usuário move o controle.
 
-A conferência no Chromium cobre navegação por teclado, cancelamento de
-resultados obsoletos ao editar, exemplos, arredondamento na fronteira,
-ausência de vocabulário e ampliação do texto. O axe-core verifica regras
-automatizáveis de acessibilidade. A avaliação com pessoas que usam leitores
-de tela continua sendo uma etapa separada.
+O [teste da interface](../scripts/check_ui.py) usa um modelo sintético sem
+baixar dados. No Chromium, confere a troca de produtos, rascunhos, foco,
+teclado, estrelas, emojis, cancelamento, realce de termos e o conteúdo do
+pedido HTTP. Também verifica o aviso de divergência, o arredondamento na
+fronteira, a ausência de vocabulário e o texto ampliado a 200% em telas de
+320 e 1.366 pixels.
+
+O axe-core confere regras automatizáveis de acessibilidade. A avaliação
+com pessoas que usam leitores de tela continua sendo uma etapa separada.
 
 O exportador `scripts/export_demo.py` incorpora o vocabulário, os valores de
 IDF e os coeficientes da versão 0.3.0. O arquivo gerado contém o modelo e

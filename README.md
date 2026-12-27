@@ -1,7 +1,8 @@
 # Crivo
 
-Analisa avaliações de compras em português e recomenda revisão humana quando
-faltam evidências para decidir. Funciona em CPU e mantém o texto no dispositivo.
+O que acontece depois que você envia uma avaliação de compra? O Crivo lê o
+comentário em português e ajuda a loja a decidir quais opiniões precisam de
+revisão humana. Roda em CPU e mantém o texto no dispositivo.
 
 No teste da B2W, a versão 0.3.0 separou **1.724 de 16.988 avaliações para
 revisão** (10,15%). Nesse grupo estavam **536 dos 797 erros** que o modelo
@@ -10,9 +11,9 @@ cometeria se classificasse tudo. Nas outras 15.264 avaliações, o erro foi de
 
 [Gerar demo portátil](#demo-portátil) · [Como o modelo foi avaliado](docs/decisoes.md)
 
-![O Crivo recomenda revisão para uma avaliação com elogio e reclamação. O score de 0,5127 fica abaixo do limiar de 0,81.](docs/images/crivo-desktop.jpg)
+![Avaliação de um fone de ouvido com três estrelas e um comentário sobre o som e a duração da bateria.](docs/images/crivo-desktop.jpg)
 
-[Celular](docs/images/crivo-mobile.jpg) · [Exemplos](docs/images/crivo-exemplos.jpg) · [Resultados e simulador](docs/images/crivo-resultados.jpg)
+[Visão da loja](docs/images/crivo-recibo.jpg) · [Celular](docs/images/crivo-mobile.jpg) · [Exemplos](docs/images/crivo-exemplos.jpg) · [Resultados e simulador](docs/images/crivo-resultados.jpg)
 
 ## Demo portátil
 
@@ -26,7 +27,7 @@ comparar exemplos e simular o limiar sem instalar Python e sem internet.
 
 ## Rodar o servidor local
 
-Com Python 3.12+ e uv instalados, execute
+Os comandos abaixo usam Python 3.12+ e uv.
 
 ```bash
 git clone https://github.com/oyogi/crivo.git
@@ -39,9 +40,16 @@ Abra [127.0.0.1:8000](http://127.0.0.1:8000). A primeira execução baixa e
 confere o [modelo 0.3.0](https://github.com/oyogi/crivo/releases/tag/v0.3.0).
 Depois, a interface funciona sem rede.
 
-1. **Analisar** abre uma opinião mista. Edite o texto e use Ctrl + Enter ou ⌘ + Enter.
-2. **Exemplos** permite comparar uma crítica com uma negação difícil. O score mede preferência pela classe e pode ser alto mesmo quando a classificação falha.
-3. **Resultados** compara B2W e Olist. Mova o limiar para 0,80 e observe o limite superior do erro na validação. A simulação preserva a política da demo.
+## Experimente
+
+1. **Envie o comentário sobre o fone.** O texto recebe score 0,5078, abaixo do limiar de 0,81. Na visão da loja, selecione um termo da tabela para encontrá-lo na frase original.
+2. **Escolha o tênis e mude a nota para uma estrela.** Mantenha o elogio e envie. O modelo continua classificando o texto como positivo. O aviso de divergência aparece depois da decisão.
+3. **Teste os limites.** Em Exemplos, compare “Não é ruim.” com uma entrada só de emojis. Em Resultados, reduza o limiar para 0,80 e confira o efeito na validação.
+
+A loja e os pedidos são fictícios. Os textos iniciais e as notas dos produtos
+vêm da [B2W](docs/fontes.md). O envio é simulado. Cada produto mantém um
+rascunho em memória até a página ser recarregada. Use Ctrl + Enter ou ⌘ + Enter
+para analisar pelo teclado.
 
 <details>
 <summary>Treinar e testar o modelo local</summary>

@@ -12,9 +12,16 @@ separado. Só o corpo da avaliação vira feature.
 
 ## Uso
 
-`predict` analisa um texto; `serve` abre a interface local. O gráfico
-mostra até cinco contribuições calculadas por TF-IDF × coeficiente. Os sinais
-também aparecem em texto. Sem termos conhecidos, o resultado tem
+`predict` analisa um texto e `serve` abre a interface local. O formulário envia
+apenas o comentário a `/predict`. Depois da classificação, a interface compara
+a nota opcional com a decisão. Uma ou duas estrelas com texto positivo, ou
+quatro ou cinco com texto negativo, geram um aviso. O aviso não muda a classe
+ou o score. Três estrelas e casos de revisão ficam fora dessa comparação.
+
+O gráfico mostra até cinco contribuições calculadas por TF-IDF × coeficiente.
+Quando identifica o trecho correspondente, a interface permite destacá-lo no
+comentário original. O destaque é uma ajuda de leitura. O cálculo continua
+usando os termos normalizados. Sem termos conhecidos, o resultado tem
 `motivo="sem_vocabulario"`, `score=null` e `termos=[]`. Isso evita interpretar
 o intercepto como evidência. Perto do limiar a API mantém a precisão necessária
 para justificar a decisão. A tela usa “<” se quatro casas esconderiam a diferença.
