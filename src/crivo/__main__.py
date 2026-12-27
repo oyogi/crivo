@@ -6,8 +6,52 @@ from pathlib import Path
 
 from .artifacts import MODEL_SHA256, RELEASE_MODEL, default_model, ensure_model
 from .data import download, sha256
-from .model import batch_signals, predict
+from .model import DEFAULT_TARGET_ERROR, MAX_TEXT_CHARS, batch_signals, predict
 from .train import load_bundle, run
+
+
+def monitor_file(path: Path, bundle: dict) -> dict:
+    texts = []
+    with path.open(encoding="utf-8") as handle:
+        for number, line in enumerate(handle, 1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except (ValueError, RecursionError) as error:
+                raise ValueError(f"json inválido na linha {number} do lote") from error
+            if not isinstance(row, dict) or "text" not in row:
+                raise ValueError(
+                    f"linha {number} precisa de um objeto json com o campo text"
+                )
+            text = row["text"]
+            if not isinstance(text, str) or len(text) > MAX_TEXT_CHARS:
+                raise ValueError(
+                    f"texto inválido na linha {number}. Use até 10 mil caracteres"
+                )
+            texts.append(text)
+
+    signals = batch_signals(bundle["model"], texts, bundle["threshold"])
+    reference = bundle.get("reference")
+    delta = {}
+    for key, value in signals.items():
+        if key == "rows":
+            continue
+        rate = reference.get(key) if isinstance(reference, dict) else None
+        if (
+            isinstance(rate, bool)
+            or not isinstance(rate, (int, float))
+            or not 0 <= rate <= 1
+        ):
+            raise ValueError(
+                "o monitor precisa de um modelo com taxas de referência válidas"
+            )
+        delta[key] = round(value - rate, 4)
+    return {
+        "signals": signals,
+        "delta_vs_test_reference": delta,
+        "note": "variação de sinais não prova queda de acurácia",
+    }
 
 
 def main():
@@ -24,8 +68,8 @@ def main():
     train.add_argument(
         "--target-error",
         type=float,
-        default=0.02,
-        help="meta de erro na validação; padrão: 0.02",
+        default=DEFAULT_TARGET_ERROR,
+        help="meta de erro na validação (padrão %(default)s)",
     )
     infer = commands.add_parser("predict", help="classifica um texto")
     infer.add_argument("text")
@@ -41,6 +85,8 @@ def main():
     for cmd in (infer, monitor, serve):
         cmd.add_argument("--model", type=Path, help="arquivo confiável de modelo")
     args = parser.parse_args()
+    if args.command in ("serve", "demo") and not 0 <= args.port <= 65535:
+        parser.error("a porta deve estar entre 0 e 65535")
     try:
         if args.command == "download":
             print(download(args.csv))
@@ -66,36 +112,8 @@ def main():
                     published=args.command == "demo" or sha256(path) == MODEL_SHA256,
                 )
             else:
-                with args.input.open(encoding="utf-8") as handle:
-                    rows = [json.loads(line) for line in handle if line.strip()]
-                if any(not isinstance(row, dict) or "text" not in row for row in rows):
-                    raise ValueError(
-                        "cada linha do lote deve ser um objeto json com o campo text"
-                    )
-                texts = [row["text"] for row in rows]
-                if any(
-                    not isinstance(text, str) or len(text) > 10000 for text in texts
-                ):
-                    raise ValueError(
-                        "cada texto deve ser uma string com até 10 mil caracteres"
-                    )
-                signals = batch_signals(bundle["model"], texts, bundle["threshold"])
-                delta = {
-                    key: round(signals[key] - bundle["reference"][key], 4)
-                    for key in signals
-                    if key != "rows"
-                }
-                print(
-                    json.dumps(
-                        {
-                            "signals": signals,
-                            "delta_vs_test_reference": delta,
-                            "note": "variação de sinais não prova queda de acurácia",
-                        },
-                        indent=2,
-                        ensure_ascii=False,
-                    )
-                )
+                summary = monitor_file(args.input, bundle)
+                print(json.dumps(summary, indent=2, ensure_ascii=False))
     except (OSError, ValueError, KeyError) as error:
         parser.exit(1, f"erro: {error}\n")
 

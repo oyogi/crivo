@@ -63,6 +63,17 @@ def test_empty_invalid_rows_and_invalid_schema(tmp_path):
         prepare(path)
 
 
+def test_incomplete_csv_rows_are_counted(tmp_path):
+    path = tmp_path / "incompleto.csv"
+    path.write_text(
+        "overall_rating,review_text,product_id\n4\n5,ótimo\n", encoding="utf-8"
+    )
+    reviews, counts = prepare(path)
+    assert reviews == []
+    assert counts["empty_text"] == 1
+    assert counts["invalid_rating_or_product"] == 1
+
+
 def test_products_and_normalized_texts_never_cross_partitions(tmp_path):
     products = {}
     for number in range(1000):

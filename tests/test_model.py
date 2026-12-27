@@ -1,7 +1,10 @@
 """checagens da política e do modelo com exemplos sintéticos pequenos."""
 
+import pickle
+
 import numpy as np
 import pytest
+import sklearn
 
 from crivo.model import (
     batch_signals,
@@ -13,6 +16,7 @@ from crivo.model import (
     select_threshold,
     wilson_upper,
 )
+from crivo.train import load_bundle
 
 
 @pytest.fixture
@@ -51,6 +55,21 @@ def test_threshold_maximizes_coverage_under_validation_error_bound():
     ]
     assert selected["coverage"] == max(row["coverage"] for row in feasible)
     assert curve[0]["error_rate"] == pytest.approx(20 / 220)
+
+
+def test_default_target_is_two_percent_even_outside_training():
+    values = ([1] * 150, [0.9] * 150, [True] * 150)
+    assert 0.02 < wilson_upper(0, 150) < 0.10
+    selected, _ = select_threshold(*values)
+    assert selected["accepted"] == 0
+    relaxed, _ = select_threshold(*values, target_error=0.10)
+    assert relaxed["accepted"] == 150
+
+
+def test_empty_validation_cannot_meet_target():
+    selected, curve = select_threshold([], [], [], min_accepted=0)
+    assert selected["threshold"] > 1
+    assert all(row["wilson_upper_95"] is None for row in curve)
 
 
 def test_impossible_target_or_insufficient_sample_falls_back_to_review():
@@ -178,3 +197,28 @@ def test_rounded_score_preserves_decision(
     result = predict({"model": fitted_model, "threshold": 0.81}, "produto")
     assert (result["score"] >= result["limiar"]) is accept
     assert (result["decisao"] != "revisar") is accept
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"threshold": None},
+        {"threshold": True},
+        {"threshold": float("nan")},
+        {"threshold": 0.49},
+        {"threshold": 1.1},
+        {"model": None},
+        {"model": build_model()},
+    ],
+)
+def test_invalid_bundle_values(tmp_path, fitted_model, change):
+    bundle = {
+        "model": fitted_model,
+        "threshold": 0.81,
+        "sklearn_version": sklearn.__version__,
+        **change,
+    }
+    path = tmp_path / "model.pkl"
+    path.write_bytes(pickle.dumps(bundle))
+    with pytest.raises(ValueError, match="modelo incompleto ou inválido"):
+        load_bundle(path)

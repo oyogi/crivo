@@ -14,10 +14,13 @@ import scipy
 import sklearn
 from sklearn.dummy import DummyClassifier
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, recall_score
+from sklearn.pipeline import Pipeline
 
 from .data import SOURCE_REVISION, SOURCE_SHA256, partition, prepare, sha256
 from .model import (
+    DEFAULT_TARGET_ERROR,
     MODEL_CANDIDATES,
+    REVIEW_ALL_THRESHOLD,
     batch_signals,
     build_model,
     policy_metrics,
@@ -60,7 +63,10 @@ def classification_metrics(labels, predictions) -> dict:
 
 
 def run(
-    csv_path: Path, artifacts: Path, reports: Path, target_error: float = 0.02
+    csv_path: Path,
+    artifacts: Path,
+    reports: Path,
+    target_error: float = DEFAULT_TARGET_ERROR,
 ) -> dict:
     if not 0 < target_error < 0.5:
         raise ValueError(
@@ -272,7 +278,7 @@ e textos mais longos. Esses recortes são diagnósticos, sem retreino por recort
 
 
 def load_bundle(path: Path) -> dict:
-    # pickle só deve ser aberto quando o arquivo foi produzido por você
+    # a validação de formato não torna seguro abrir um pickle de origem desconhecida
     mensagem = (
         f"modelo incompleto ou inválido em {path}. "
         "Confira o arquivo ou use um novo caminho para a demo."
@@ -280,7 +286,13 @@ def load_bundle(path: Path) -> dict:
     with path.open("rb") as handle:
         try:
             bundle = pickle.load(handle)
-        except (EOFError, pickle.UnpicklingError) as error:
+        except (
+            EOFError,
+            pickle.UnpicklingError,
+            ValueError,
+            ImportError,
+            AttributeError,
+        ) as error:
             raise ValueError(mensagem) from error
     required = {"model", "threshold", "sklearn_version"}
     if not isinstance(bundle, dict) or not required.issubset(bundle):
@@ -289,4 +301,22 @@ def load_bundle(path: Path) -> dict:
         raise ValueError(
             "versão de scikit-learn diferente da usada no treino; retreine o modelo"
         )
+    threshold, model = bundle["threshold"], bundle["model"]
+    if (
+        isinstance(threshold, bool)
+        or not isinstance(threshold, (int, float))
+        or not (0.5 <= threshold <= 1 or threshold == REVIEW_ALL_THRESHOLD)
+        or not isinstance(model, Pipeline)
+    ):
+        raise ValueError(mensagem)
+    steps = model.named_steps
+    features, classifier = steps.get("tfidf"), steps.get("classifier")
+    if (
+        not hasattr(features, "transform")
+        or not hasattr(features, "get_feature_names_out")
+        or not hasattr(classifier, "coef_")
+        or not hasattr(classifier, "predict_proba")
+        or not np.array_equal(getattr(classifier, "classes_", None), [0, 1])
+    ):
+        raise ValueError(mensagem)
     return bundle

@@ -10,6 +10,9 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
 
 LABELS = ("negativa", "positiva")
+DEFAULT_TARGET_ERROR = 0.02
+REVIEW_ALL_THRESHOLD = 1.01
+MAX_TEXT_CHARS = 10_000
 
 
 MODEL_CANDIDATES = [
@@ -154,7 +157,7 @@ def wilson_upper(errors: int, total: int) -> float:
 def policy_metrics(labels, probabilities, known, threshold: float) -> dict:
     labels = np.asarray(labels)
     probabilities = np.asarray(probabilities)
-    accepted = np.asarray(known) & (
+    accepted = np.asarray(known, dtype=bool) & (
         np.maximum(probabilities, 1 - probabilities) >= threshold
     )
     count = int(accepted.sum())
@@ -176,7 +179,9 @@ def policy_metrics(labels, probabilities, known, threshold: float) -> dict:
     }
 
 
-def select_threshold(labels, probabilities, known, target_error=0.10, min_accepted=100):
+def select_threshold(
+    labels, probabilities, known, target_error=DEFAULT_TARGET_ERROR, min_accepted=100
+):
     curve = [
         policy_metrics(labels, probabilities, known, float(t))
         for t in np.round(np.arange(0.50, 1.00, 0.01), 2)
@@ -184,14 +189,16 @@ def select_threshold(labels, probabilities, known, target_error=0.10, min_accept
     feasible = [
         row
         for row in curve
-        if row["accepted"] >= min_accepted and row["wilson_upper_95"] <= target_error
+        if row["accepted"] >= min_accepted
+        and row["wilson_upper_95"] is not None
+        and row["wilson_upper_95"] <= target_error
     ]
     # sem evidência suficiente, a política manda tudo para revisão
     selected = (
         max(feasible, key=lambda row: row["coverage"])
         if feasible
         else {
-            "threshold": 1.01,
+            "threshold": REVIEW_ALL_THRESHOLD,
             "accepted": 0,
             "coverage": 0.0,
             "error_rate": None,
@@ -221,7 +228,7 @@ def explain(model: Pipeline, text: str, limit: int = 5) -> list[dict]:
 
 
 def predict(bundle: dict, text: str) -> dict:
-    if not isinstance(text, str) or len(text) > 10000:
+    if not isinstance(text, str) or len(text) > MAX_TEXT_CHARS:
         raise ValueError("envie um texto com até 10 mil caracteres")
     model = bundle["model"]
     vector = model["tfidf"].transform([text]).tocsr()

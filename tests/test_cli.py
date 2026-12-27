@@ -43,6 +43,7 @@ def test_default_training_keeps_published_files_separate(tmp_path, monkeypatch):
     calls = []
 
     def train(csv, artifacts, reports, target):
+        assert target == 0.02
         calls.append((artifacts / "model.pkl", reports))
         return {"test": {}}
 
@@ -59,3 +60,38 @@ def test_default_training_keeps_published_files_separate(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["crivo", "demo"])
     cli.main()
     assert calls[1:] == [RELEASE_MODEL, RELEASE_MODEL, True]
+
+
+@pytest.mark.parametrize("command,port", [("demo", "65536"), ("serve", "-1")])
+def test_invalid_port_fails_before_loading_model(monkeypatch, capsys, command, port):
+    monkeypatch.setattr(sys, "argv", ["crivo", command, "--port", port])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 2
+    assert "porta" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("rate", [None, "0.2", float("nan"), True, 1.1])
+def test_monitor_needs_valid_reference(tmp_path, monkeypatch, capsys, rate):
+    path = tmp_path / "lote.jsonl"
+    path.write_text('{"text":"produto"}\n', encoding="utf-8")
+    bundle = {"model": None, "threshold": 0.81}
+    if rate is not None:
+        bundle["reference"] = {"review_rate": rate}
+    monkeypatch.setattr(cli, "load_bundle", lambda path: bundle)
+    monkeypatch.setattr(
+        cli, "batch_signals", lambda *args: {"rows": 1, "review_rate": 0.5}
+    )
+    monkeypatch.setattr(sys, "argv", ["crivo", "monitor", str(path)])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 1
+    assert "taxas de referência" in capsys.readouterr().err
+
+
+def test_monitor_identifies_invalid_line_without_echoing_text(tmp_path):
+    path = tmp_path / "lote.jsonl"
+    path.write_text('{"text":"ok"}\n\n{"text":"privado"\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="linha 3") as error:
+        cli.monitor_file(path, {})
+    assert "privado" not in str(error.value)
