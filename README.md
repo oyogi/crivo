@@ -9,9 +9,9 @@ revisão** (10,15%). Nesse grupo estavam **536 dos 797 erros** que o modelo
 cometeria se classificasse tudo. Nas outras 15.264 avaliações, o erro foi de
 **1,71%**. O estudo não mediu o acerto dos revisores humanos.
 
-[Gerar demo portátil](#demo-portátil) · [Como o modelo foi avaliado](docs/decisoes.md)
+[Testar no computador](#rodar-o-servidor-local) · [Gerar demo portátil](#demo-portátil) · [Como o modelo foi avaliado](docs/decisoes.md)
 
-![Avaliação de um fone de ouvido com três estrelas e um comentário sobre o som e a duração da bateria.](docs/images/crivo-desktop.jpg)
+![Cartão-resposta com ilustração do fone, três estrelas e um comentário sobre o som e a duração da bateria.](docs/images/crivo-desktop.jpg)
 
 [Visão da loja](docs/images/crivo-recibo.jpg) · [Celular](docs/images/crivo-mobile.jpg) · [Exemplos](docs/images/crivo-exemplos.jpg) · [Resultados e simulador](docs/images/crivo-resultados.jpg)
 
@@ -42,14 +42,16 @@ Depois, a interface funciona sem rede.
 
 ## Experimente
 
-1. **Envie o comentário sobre o fone.** O texto recebe score 0,5078, abaixo do limiar de 0,81. Na visão da loja, selecione um termo da tabela para encontrá-lo na frase original.
+1. **Envie o cartão do fone.** O texto recebe score 0,5078, abaixo do limiar de 0,81. No recibo da loja, clique em “mas da” para encontrar “mas dá” na frase original. O modelo trabalha com termos sem acento.
 2. **Escolha o tênis e mude a nota para uma estrela.** Mantenha o elogio e envie. O modelo continua classificando o texto como positivo. O aviso de divergência aparece depois da decisão.
 3. **Teste os limites.** Em Exemplos, compare “Não é ruim.” com uma entrada só de emojis. Em Resultados, reduza o limiar para 0,80 e confira o efeito na validação.
 
 A loja e os pedidos são fictícios. Os textos iniciais e as notas dos produtos
-vêm da [B2W](docs/fontes.md). O envio é simulado. Cada produto mantém um
-rascunho em memória até a página ser recarregada. Use Ctrl + Enter ou ⌘ + Enter
-para analisar pelo teclado.
+vêm da [B2W](docs/fontes.md). Para escrever do zero, use **Limpar exemplo**.
+Você pode retirar a nota sem perder o texto e desfazer a limpeza de um
+comentário próprio. Na aba **Avaliar compra**, cada produto mantém seu
+rascunho em memória até a página ser recarregada. O envio é simulado.
+Use as setas para mudar a nota e Ctrl + Enter ou ⌘ + Enter para enviar.
 
 <details>
 <summary>Treinar e testar o modelo local</summary>

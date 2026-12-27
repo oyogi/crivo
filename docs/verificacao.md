@@ -56,10 +56,10 @@ continuam fixos, mesmo quando o usuário move o controle.
 
 O [teste da interface](../scripts/check_ui.py) usa um modelo sintético sem
 baixar dados. No Chromium, confere a troca de produtos, rascunhos, foco,
-teclado, estrelas, emojis, cancelamento, realce de termos e o conteúdo do
-pedido HTTP. Também verifica o aviso de divergência, o arredondamento na
-fronteira, a ausência de vocabulário e o texto ampliado a 200% em telas de
-320 e 1.366 pixels.
+teclado, retirada da nota, recuperação de texto, emojis, cancelamento,
+realce de termos e o conteúdo da requisição HTTP. Também verifica o limite
+em bytes, o aviso de divergência, o arredondamento na fronteira, a ausência
+de vocabulário e o texto ampliado a 200% em telas de 320 e 1.366 pixels.
 
 O axe-core confere regras automatizáveis de acessibilidade. A avaliação
 com pessoas que usam leitores de tela continua sendo uma etapa separada.
@@ -74,3 +74,16 @@ mesma decisão para os 16.417 textos da validação, os 16.988 do teste B2W e
 os 30.211 da Olist. Os scores de textos com vocabulário coincidiram a quatro
 casas decimais. A implementação de referência continua sendo a de Python.
 Versões diferentes de Unicode no navegador podem afetar a tokenização.
+
+Para repetir a comparação, use Chrome ou Chromium e execute na raiz do projeto
+
+```bash
+uv run --locked crivo download
+uv run --locked python scripts/export_demo.py
+uv run --locked --with playwright==1.66.1 python scripts/check_export.py
+```
+
+O [script de comparação](../scripts/check_export.py) confere os arquivos
+por SHA-256 e identifica a posição de uma eventual divergência sem imprimir
+o comentário. Para incluir a Olist, obtenha o [CSV documentado](dados.md)
+em `data/olist_order_reviews_dataset.csv` e acrescente `--olist` ao último comando.

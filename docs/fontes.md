@@ -20,8 +20,9 @@ A contagem inclui o cabeçalho e trata cada registro CSV como uma unidade,
 mesmo quando há quebras de linha no comentário. Os textos e as notas iniciais
 são os do corpus. Os produtos da loja foram criados para a demonstração.
 Os nomes, números dos pedidos, características e status de entrega são fictícios.
-As imagens ilustrativas foram geradas com o ChatGPT para o Crivo. A interface
-carrega as imagens WebP locais sem consultar serviços externos.
+Os [desenhos dos produtos](../src/crivo/products/), o [logotipo](../src/crivo/wordmark.svg)
+e o [carimbo de entrega](../src/crivo/stamp.svg) foram desenhados em SVG
+para o Crivo. A interface carrega esses arquivos localmente.
 
 Real, Oshiro e Mafra / B2W Digital. CC BY-NC-SA 4.0.
 

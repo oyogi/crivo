@@ -28,7 +28,10 @@ para justificar a decisão. A tela usa “<” se quatro casas esconderiam a dif
 
 A demo atende somente em 127.0.0.1. Ela não grava nem registra avaliações.
 A navegação preserva o texto em memória enquanto a aba está aberta.
-O limite é de 10 mil pontos de código e 32 KiB por requisição JSON.
+O formulário conta até 10 mil pontos de código e confere o tamanho do JSON
+em UTF-8 antes de enviar. Uma avaliação com muitos emojis pode atingir os
+32 KiB da requisição antes dos 10 mil caracteres. A versão portátil aplica
+os mesmos limites.
 
 `demo` confere o SHA-256 do arquivo de release em cada execução, inclusive
 com `--model`. Para modelos próprios, use `serve --model caminho.pkl`.
@@ -36,7 +39,9 @@ Sem caminho explícito, `serve`, `monitor` e `predict` preferem o treino em
 `artifacts/model.pkl` e usam a release já baixada se o treino estiver ausente.
 
 `monitor` compara taxa de revisão, ausência de vocabulário e textos curtos
-com a referência do teste. Esses sinais não medem acurácia sem novos rótulos.
+com a referência do teste. O comando exige as três taxas de referência no
+modelo. Quando o JSONL é inválido, indica a linha sem reproduzir a avaliação.
+Esses sinais não medem acurácia sem novos rótulos.
 
 ## Limites
 
