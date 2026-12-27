@@ -11,9 +11,11 @@ from tempfile import TemporaryDirectory
 import sklearn
 
 from crivo.model import build_model
+from crivo.web import ASSETS, render_page
 
-for asset in ("demo.html", "examples.html", "style.css"):
-    assert files("crivo").joinpath(asset).read_bytes()
+for asset in ASSETS:
+    assert files("crivo").joinpath(asset[1:]).read_bytes()
+assert "@@" not in render_page(published=True)
 
 with TemporaryDirectory() as directory:
     path = Path(directory) / "model.pkl"

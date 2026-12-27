@@ -115,10 +115,29 @@ def test_unknown_routes_return_404(handler, method, path):
     assert status == 404
 
 
-def test_html_treats_model_terms_as_text(handler):
-    _, _, html = request(handler, "GET", "/")
-    assert b"innerHTML" not in html
-    assert b"name.textContent=term.termo" in html
+def test_empty_vocabulary_omits_score(handler):
+    status, _, response = request(
+        handler, "POST", "/predict", json.dumps({"text": "😍😍😍"}).encode()
+    )
+    assert status == 200
+    result = json.loads(response)
+    assert result["motivo"] == "sem_vocabulario"
+    assert result["score"] is None
+    assert result["termos"] == []
+
+
+def test_packaged_scripts_and_fonts(handler):
+    from crivo.web import ASSETS
+
+    for url, mime in ASSETS.items():
+        status, headers, response = request(handler, "GET", url)
+        assert status == 200
+        assert mime.encode() in headers
+        assert b"script-src 'self'" in headers
+        assert b"unsafe-inline" not in headers
+        assert response
+        if url.endswith(".woff2"):
+            assert response.startswith(b"wOF2")
 
 
 def test_body_limit_is_inclusive_and_length_allows_leading_zeroes(handler):
@@ -132,23 +151,53 @@ def test_body_limit_is_inclusive_and_length_allows_leading_zeroes(handler):
     assert status == 200
 
 
-def test_examples_are_on_their_own_page(handler):
-    _, _, response = request(handler, "GET", "/")
-    html = response.decode()
-    assert 'href="/exemplos"' in html
-    assert "16.988" not in html
-    assert "89,93%" not in html
-    assert "1,90%" not in html
-    assert "Jogo de panelas" not in html
-    status, _, response = request(handler, "GET", "/exemplos")
+@pytest.mark.parametrize("page", ["/", "/exemplos", "/resultados"])
+def test_views_include_sources_and_identify_local_models(handler, page):
+    status, _, response = request(handler, "GET", page)
     assert status == 200
-    examples = response.decode()
-    assert "Linha 14" in examples
-    assert "Linha 79" in examples
-    assert "Linha 345" in examples
-    assert "Produto 29302228" in examples
-    assert "4639429ec698d7821fc99a0bc665fa213d9fcd5a/B2W-Reviews01.csv" in examples
-    assert "CC BY-NC-SA 4.0" in examples
+    html = response.decode()
+    assert f'data-view="{page}"' in html
+    assert "Modelo local" in html
+    assert "@@" not in html
+    for row in (14, 79, 345):
+        assert f"Registro {row} " in html
+    assert "Produto 29302228" in html
+    assert "4639429ec698d7821fc99a0bc665fa213d9fcd5a/B2W-Reviews01.csv" in html
+    assert "CC BY-NC-SA 4.0" in html
+
+
+def test_demo_summary_matches_published_reports():
+    from importlib.resources import files
+    from pathlib import Path
+
+    from crivo.artifacts import MODEL_SHA256, VERSION
+
+    reports = Path(__file__).parents[1] / "reports"
+    summary = json.loads(files("crivo").joinpath("results.json").read_text())
+    m = json.loads((reports / "metrics.json").read_text())
+    olist = json.loads((reports / "external_olist.json").read_text())["models"][
+        "current"
+    ]
+    assert summary["version"] == VERSION
+    assert m["model_sha256"] == olist["model_sha256"] == MODEL_SHA256
+    for key, report in [("b2w", m["test"]), ("olist", olist)]:
+        matrix = report["forced"]["confusion_matrix_negative_positive"]
+        assert summary[key]["rows"] == sum(map(sum, matrix))
+        assert summary[key]["forced_errors"] == matrix[0][1] + matrix[1][0]
+        for name in ("accepted", "errors", "positive_coverage", "negative_coverage"):
+            assert summary[key][name] == report["policy"][name]
+    eligible = [
+        row
+        for row in summary["validation"]
+        if row["accepted"] >= 100 and row["wilson_upper_95"] <= summary["target"]
+    ]
+    choice = max(eligible, key=lambda row: row["accepted"])
+    assert (
+        choice["threshold"]
+        == summary["threshold"]
+        == m["validation_policy"]["threshold"]
+    )
+    assert choice["errors"] == m["validation_policy"]["errors"]
 
 
 def test_shared_stylesheet_is_served(handler):

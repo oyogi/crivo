@@ -11,6 +11,7 @@ from zipfile import ZipFile
 
 import numpy as np
 
+from crivo.artifacts import LOCAL_REPORTS, default_model
 from crivo.data import SOURCE_SHA256 as B2W_SHA256
 from crivo.data import normalize, sha256
 from crivo.model import policy_metrics, score_texts
@@ -147,14 +148,15 @@ def main():
     )
     parser.add_argument("--csv", type=Path, default=Path("data") / CSV_NAME)
     parser.add_argument("--b2w", type=Path, default=Path("data/B2W-Reviews01.csv"))
-    parser.add_argument("--model", type=Path, default=Path("artifacts/model.pkl"))
+    parser.add_argument("--model", type=Path)
     parser.add_argument("--baseline", type=Path)
     parser.add_argument(
-        "--output", type=Path, default=Path("reports/external_olist.json")
+        "--output", type=Path, default=LOCAL_REPORTS / "external_olist.json"
     )
     parser.add_argument("--download", action="store_true")
     args = parser.parse_args()
     try:
+        args.model = args.model or default_model()
         if args.download:
             download(args.csv)
         report = run(args.csv, args.b2w, args.model, args.baseline)

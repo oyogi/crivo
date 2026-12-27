@@ -4,12 +4,37 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 
+from .artifacts import VERSION
 from .model import predict
 
 MAX_BODY_BYTES = 32 * 1024
+PAGES = ("/", "/exemplos", "/resultados")
+ASSETS = {
+    "/style.css": "text/css; charset=utf-8",
+    "/app.js": "text/javascript; charset=utf-8",
+    "/results.js": "text/javascript; charset=utf-8",
+    "/fonts/newsreader.woff2": "font/woff2",
+    "/fonts/public-sans.woff2": "font/woff2",
+    "/mark.svg": "image/svg+xml",
+}
 
 
-def make_handler(bundle: dict):
+def render_page(published: bool) -> str:
+    def read(filename):
+        return files("crivo").joinpath(filename).read_text(encoding="utf-8")
+
+    return (
+        read("demo.html")
+        .replace("@@examples@@", read("examples.html"))
+        .replace("@@results@@", read("results.html"))
+        .replace("@@metrics@@", read("results.json"))
+        .replace("@@model@@", f"Modelo {VERSION}" if published else "Modelo local")
+        .replace("@@mark@@", read("mark.svg"))
+    )
+
+
+def make_handler(bundle: dict, *, published=False):
+    page = render_page(published).encode("utf-8")
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
@@ -25,7 +50,7 @@ def make_handler(bundle: dict):
             self.send_header(
                 "Content-Security-Policy",
                 "default-src 'self'; "
-                "script-src 'unsafe-inline'; style-src 'self'; "
+                "script-src 'self'; style-src 'self'; object-src 'none'; "
                 "base-uri 'none'; frame-ancestors 'none'",
             )
             self.end_headers()
@@ -41,18 +66,13 @@ def make_handler(bundle: dict):
             self.respond(status, body, "application/json; charset=utf-8")
 
         def do_GET(self):
-            routes = {
-                "/": ("demo.html", "text/html; charset=utf-8"),
-                "/exemplos": ("examples.html", "text/html; charset=utf-8"),
-                "/style.css": ("style.css", "text/css; charset=utf-8"),
-            }
-            if self.path not in routes:
+            if self.path in PAGES:
+                self.respond(200, page, "text/html; charset=utf-8")
+            elif self.path in ASSETS:
+                asset = files("crivo").joinpath(self.path[1:])
+                self.respond(200, asset.read_bytes(), ASSETS[self.path])
+            else:
                 self.json_response(404, {"erro": "rota não encontrada"})
-                return
-            filename, content_type = routes[self.path]
-            self.respond(
-                200, files("crivo").joinpath(filename).read_bytes(), content_type
-            )
 
         def do_POST(self):
             if self.path != "/predict":
@@ -94,8 +114,10 @@ def make_handler(bundle: dict):
     return Handler
 
 
-def serve(bundle: dict, port: int = 8000):
-    with ThreadingHTTPServer(("127.0.0.1", port), make_handler(bundle)) as server:
+def serve(bundle: dict, port: int = 8000, *, published=False):
+    with ThreadingHTTPServer(
+        ("127.0.0.1", port), make_handler(bundle, published=published)
+    ) as server:
         print(f"demo em http://127.0.0.1:{server.server_port}; ctrl+c para sair")
         try:
             server.serve_forever()

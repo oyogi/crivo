@@ -96,3 +96,11 @@ def test_temporario_exclusivo(
     assert sorted(p.name for p in tmp_path.iterdir()) == sorted(
         [sibling, filename, "outro"]
     )
+
+
+def test_existing_release_is_checked_and_preserved(tmp_path):
+    path = tmp_path / "release.pkl"
+    path.write_bytes(b"treino local")
+    with pytest.raises(ValueError, match="não corresponde"):
+        artifacts.ensure_model(path)
+    assert path.read_bytes() == b"treino local"

@@ -1,0 +1,36 @@
+<section data-view="/resultados" class="results" aria-labelledby="results-title" hidden>
+  <h1 id="results-title">Quando pedir revisão?</h1>
+  <p class="lead" id="summary"></p>
+  <div class="comparison">
+    <h2>Decisões da versão <span id="version"></span></h2>
+    <table>
+      <caption class="sr">Resultados publicados para o mesmo modelo e limiar</caption>
+      <thead>
+        <tr>
+          <th scope="col">Medida</th>
+          <th scope="col">B2W<br><small>Teste</small></th>
+          <th scope="col">Olist<br><small>Externa</small></th>
+        </tr>
+      </thead>
+      <tbody id="comparison"></tbody>
+    </table>
+    <p>O teste da B2W usa produtos ausentes do treino. A Olist ficou fora do treino e da escolha do limiar. Em outra fonte, o risco de erro pode aumentar.</p>
+  </div>
+  <section class="simulation" aria-labelledby="sim-title">
+    <h2 id="sim-title">Simular o limiar</h2>
+    <p id="sim-guide"></p>
+    <label for="slider">Limiar simulado <strong id="setting"></strong></label>
+    <input type="range" id="slider" aria-describedby="sim-guide">
+    <div class="bounds"><span>Mais decisões</span><span>Mais revisões</span></div>
+    <dl id="simulation-data"></dl>
+    <p role="status" aria-atomic="true" id="target-status"></p>
+    <button type="button" id="reset">Restaurar o limiar publicado</button>
+  </section>
+  <details>
+    <summary>Como o modelo foi avaliado</summary>
+    <div class="notes">
+      <p>Notas 1 e 2 indicam avaliação negativa. Notas 4 e 5 indicam avaliação positiva. A nota pode discordar do texto. As avaliações de três estrelas ficaram fora da tarefa binária.</p>
+      <p>Escolhemos a maior cobertura na validação com pelo menos 100 aceites e limite superior de Wilson de 95% para o erro de até 2%. A meta mudou após o piloto. Os resultados são exploratórios e não medem o acerto de revisores humanos. <a href="https://github.com/oyogi/crivo/blob/main/docs/decisoes.md">Ver protocolo</a></p>
+    </div>
+  </details>
+</section>

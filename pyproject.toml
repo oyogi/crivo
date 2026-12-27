@@ -23,7 +23,7 @@ crivo = "crivo.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-crivo = ["*.html", "*.css"]
+crivo = ["*.html", "*.css", "*.js", "*.json", "*.svg", "fonts/*.woff2", "fonts/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -9,12 +9,28 @@ from urllib.request import urlopen
 
 from .data import sha256
 
-MODEL_URL = "https://github.com/oyogi/crivo/releases/download/v0.3.0/model.pkl"
+VERSION = "0.3.0"
+RELEASE_MODEL = Path(f"artifacts/release-{VERSION}.pkl")
+LOCAL_MODEL = Path("artifacts/model.pkl")
+LOCAL_REPORTS = Path("artifacts/reports")
+MODEL_URL = f"https://github.com/oyogi/crivo/releases/download/v{VERSION}/model.pkl"
 MODEL_SHA256 = "261583a46fabe6d1718cbfcf6f4b0f50a24f076323b675edbb37d0d40f78afc8"
+
+
+def default_model() -> Path:
+    """prioriza o treino local e permite usar a release logo após a demo."""
+    if LOCAL_MODEL.exists() or not RELEASE_MODEL.exists():
+        return LOCAL_MODEL
+    return ensure_model(RELEASE_MODEL)
 
 
 def ensure_model(path: Path) -> Path:
     if path.exists():
+        if sha256(path) != MODEL_SHA256:
+            raise ValueError(
+                f"{path} não corresponde à release {VERSION}. "
+                "Use outro caminho para a demo ou serve --model para um treino local."
+            )
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=path.parent) as scratch:
@@ -38,7 +54,7 @@ def ensure_model(path: Path) -> Path:
                         "gh",
                         "release",
                         "download",
-                        "v0.3.0",
+                        f"v{VERSION}",
                         "--repo",
                         "oyogi/crivo",
                         "--pattern",

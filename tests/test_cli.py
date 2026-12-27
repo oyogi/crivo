@@ -32,3 +32,30 @@ def test_modelo_incompleto_sem_traceback(tmp_path, monkeypatch, capsys, conteudo
     assert error.value.code == 1
     assert "modelo incompleto ou inválido" in capsys.readouterr().err
     assert path.read_bytes() == conteudo
+
+
+def test_default_training_keeps_published_files_separate(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from crivo.artifacts import RELEASE_MODEL
+
+    monkeypatch.chdir(tmp_path)
+    calls = []
+
+    def train(csv, artifacts, reports, target):
+        calls.append((artifacts / "model.pkl", reports))
+        return {"test": {}}
+
+    monkeypatch.setattr(cli, "run", train)
+    monkeypatch.setattr(sys, "argv", ["crivo", "train"])
+    cli.main()
+    assert calls == [(Path("artifacts/model.pkl"), Path("artifacts/reports"))]
+    assert calls[0][0] != RELEASE_MODEL
+    monkeypatch.setattr(cli, "ensure_model", lambda path: calls.append(path))
+    monkeypatch.setattr(cli, "load_bundle", lambda path: calls.append(path))
+    monkeypatch.setattr(
+        "crivo.web.serve", lambda bundle, port, published: calls.append(published)
+    )
+    monkeypatch.setattr(sys, "argv", ["crivo", "demo"])
+    cli.main()
+    assert calls[1:] == [RELEASE_MODEL, RELEASE_MODEL, True]
