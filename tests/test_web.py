@@ -138,6 +138,8 @@ def test_packaged_scripts_and_fonts(handler):
         assert response
         if url.endswith(".woff2"):
             assert response.startswith(b"wOF2")
+        if url.endswith(".webp"):
+            assert response.startswith(b"RIFF") and response[8:12] == b"WEBP"
 
 
 def test_body_limit_is_inclusive_and_length_allows_leading_zeroes(handler):
@@ -159,9 +161,15 @@ def test_views_include_sources_and_identify_local_models(handler, page):
     assert f'data-view="{page}"' in html
     assert "Modelo local" in html
     assert "@@" not in html
-    for row in (14, 79, 345):
-        assert f"Registro {row} " in html
-    assert "Produto 29302228" in html
+    for row, product in (
+        (14, 29302228),
+        (79, 27818579),
+        (345, 14738991),
+        (3502, 27564039),
+        (4875, 28609570),
+        (54628, 24630914),
+    ):
+        assert f"Registro {row} · Produto {product}" in html
     assert "4639429ec698d7821fc99a0bc665fa213d9fcd5a/B2W-Reviews01.csv" in html
     assert "CC BY-NC-SA 4.0" in html
 

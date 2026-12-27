@@ -8,141 +8,119 @@ const submit = get("submit");
 const clear = get("clear");
 const result = get("result");
 const error = get("error");
-const presets = [...document.querySelectorAll(".presets button")];
-const sample = (id) => get(id).querySelector("blockquote").textContent;
+const items = [...document.querySelectorAll("[data-item]")];
+const stars = [...document.querySelectorAll(".stars input")];
+const reactions = get("reactions");
+const drafts = new Map();
 const limit = 10000;
 let request = null;
-let initialized = false;
+let item = null;
+let example = false;
 
-function decimal(n, digits = 4) {
-  return n.toLocaleString("pt-BR", {
-    maximumFractionDigits: digits,
-    minimumFractionDigits: 2,
-  });
+function fromSource(id) {
+  const article = get(id);
+  return {
+    text: article.querySelector("blockquote").textContent,
+    rating: Number(article.dataset.rating) || 0,
+  };
+}
+
+function rating() {
+  return Number(form.elements.rating.value);
+}
+
+function paintStars(n) {
+  const labels = ["Sem nota", "Péssima", "Ruim", "Regular", "Boa", "Excelente"];
+  get("rating-name").textContent = labels[n];
+  stars.forEach((star, index) => star.parentElement.classList.toggle("filled", index < n));
 }
 
 function updateButtons() {
-  clear.disabled = !field.value;
+  clear.textContent =
+    field.value === fromSource(item).text
+      ? "Limpar exemplo"
+      : field.value || rating()
+        ? "Limpar"
+        : "Usar exemplo";
   submit.disabled = !field.value.trim() || !field.validity.valid;
   submit.setAttribute("aria-disabled", String(submit.disabled || Boolean(request)));
   form.setAttribute("aria-busy", String(Boolean(request)));
-  get("verb").textContent = request ? "Analisando…" : "Analisar";
+  get("verb").textContent = request ? "Analisando…" : "Enviar avaliação";
+}
+
+function cancel() {
+  request?.abort();
+  request = null;
+  updateButtons();
 }
 
 function edit() {
-  request?.abort();
-  request = null;
-  result.hidden = true;
-  get("analysis").open = false;
+  cancel();
   get("announcement").textContent = "";
-  const n = Array.from(field.value).length;
-  get("count").textContent = n.toLocaleString("pt-BR") + " / 10.000";
-  const message = n > limit ? "Reduza a avaliação para até 10.000 caracteres." : "";
+  const count = Array.from(field.value).length;
+  get("count").textContent = count.toLocaleString("pt-BR") + " / 10.000";
+  const message = count > limit ? "Reduza a avaliação para até 10.000 caracteres." : "";
   field.setCustomValidity(message);
   field.setAttribute("aria-invalid", String(Boolean(message)));
   error.hidden = !message;
   error.textContent = message;
-  get("hint").hidden = Boolean(message);
-  for (const button of presets) {
-    button.setAttribute("aria-pressed", String(field.value === sample(button.dataset.use)));
-  }
+  if (!example) drafts.set(item, { text: field.value, rating: rating() });
+  paintStars(rating());
   updateButtons();
 }
 
-function termsTable(terms) {
-  const rows = get("terms");
-  rows.replaceChildren();
-  const largest = Math.max(...terms.map((term) => Math.abs(term.peso)), 0.0001);
-  for (const term of terms) {
-    const row = rows.insertRow();
-    const name = document.createElement("th");
-    name.scope = "row";
-    name.textContent = term.termo;
-    row.append(name);
-    row.className = term.direcao;
-    const chart = row.insertCell();
-    chart.setAttribute("aria-hidden", "true");
-    const bar = document.createElement("i");
-    bar.style.width = (50 * Math.abs(term.peso)) / largest + "%";
-    chart.append(bar);
-    const sign = term.peso > 0 ? "+" : term.peso < 0 ? "−" : "";
-    const value = row.insertCell();
-    value.textContent = sign + decimal(Math.abs(term.peso));
-    const direction = document.createElement("span");
-    direction.className = "sr";
-    direction.textContent = ", favorece a classe " + term.direcao;
-    value.append(direction);
-  }
+function fill({ text, rating }) {
+  field.value = text;
+  stars.forEach((star) => {
+    star.checked = Number(star.value) === rating;
+  });
+  edit();
 }
 
-function describe(data) {
-  if (data.motivo === "sem_vocabulario") {
-    return "O modelo não reconheceu nenhum termo. Uma pessoa precisa interpretar esta avaliação.";
-  }
-  if (data.limiar > 1) {
-    return "Nenhum limiar atingiu a meta na validação. Todas as avaliações precisam de revisão.";
-  }
-  if (data.decisao === "revisar") {
-    const pro = data.termos.find((t) => t.peso > 0);
-    const con = data.termos.filter((t) => t.peso < 0).slice(0, 2);
-    if (pro && con.length) {
-      const words = con.map((t) => "“" + t.termo + "”").join(" e ");
-      return (
-        "“" +
-        pro.termo +
-        "” pesa a favor. " +
-        words +
-        (con.length === 1 ? " pesa" : " pesam") +
-        " contra. O score ficou abaixo do limiar."
-      );
-    }
-    return "O score ficou abaixo do mínimo para uma decisão automática.";
-  }
-  return (
-    "O score atingiu o limiar para classificação automática. O termo de maior peso foi “" +
-    data.termos[0].termo +
-    "”."
-  );
+function compose() {
+  result.hidden = true;
+  form.hidden = false;
+  get("analysis").open = false;
+  closeReactions();
 }
 
-function showResult(data, move) {
-  const names = {
-    positiva: "Avaliação positiva",
-    negativa: "Avaliação negativa",
-    revisar: "Revisão recomendada",
-  };
-  const title = get("decision");
-  result.dataset.decision = data.decisao;
-  title.textContent = names[data.decisao];
-  get("reason").textContent = describe(data);
-  const example = presets.find((button) => field.value === sample(button.dataset.use));
-  const note = example && get(example.dataset.use).querySelector("[data-note]");
-  get("case-note").hidden = !note;
-  get("case-note").textContent = note?.textContent || "";
-  get("evidence").hidden = !data.termos.length;
-  get("meter").hidden = data.score === null || data.limiar > 1;
-  if (!get("meter").hidden) {
-    const threshold = decimal(data.limiar);
-    const rounded = decimal(data.score);
-    get("score").textContent =
-      data.motivo === "score_baixo" && rounded === threshold ? "< " + threshold : rounded;
-    get("threshold").textContent = threshold;
-    get("meter").style.setProperty("--cut", (data.limiar - 0.5) * 200 + "%");
-    get("meter").style.setProperty("--position", (data.score - 0.5) * 200 + "%");
-  } else {
-    get("score").textContent = get("threshold").textContent = "";
+function choose(id, sample = false) {
+  item = id;
+  example = sample;
+  const article = get(id);
+  const product = items.find((button) => button.dataset.item === id);
+  const name = article.querySelector("h2").textContent;
+  get("order-number").textContent = "Pedido #CR-" + article.dataset.order;
+  get("product-name").textContent = name;
+  get("variant").textContent = article.dataset.variant;
+  const photo = get("product-photo");
+  photo.src = (product?.querySelector("img") || get("parcel")).src;
+  photo.alt = product ? name + ", " + article.dataset.variant : "Pacote ilustrativo da loja";
+  for (const button of items) {
+    button.setAttribute("aria-pressed", String(button === product && !sample));
   }
-  termsTable(data.termos);
+  compose();
+  fill(sample ? fromSource(id) : drafts.get(id) || fromSource(id));
+}
+
+function showResult(data) {
+  const note = get(item).querySelector("[data-note]");
+  renderReceipt(data, {
+    text: field.value,
+    rating: rating(),
+    order: get("order-number").textContent,
+    note: field.value === fromSource(item).text ? note?.textContent : "",
+  });
+  form.hidden = true;
   result.hidden = false;
-  get("hint").hidden = true;
   if (result.closest("[hidden]")) return;
-  if (move && title.getBoundingClientRect().bottom > window.innerHeight - 50) {
-    title.focus({ preventScroll: true });
+  get("decision").focus({ preventScroll: true });
+  const rect = result.getBoundingClientRect();
+  if (rect.top < 0 || rect.top > window.innerHeight / 3)
     result.scrollIntoView({ block: "start" });
-  }
   get("announcement").textContent = [
-    title.textContent + ".",
     get("reason").textContent,
+    get("conflict").textContent,
     get("case-note").textContent,
   ].join(" ");
 }
@@ -164,15 +142,16 @@ async function predict(text, signal) {
   return data;
 }
 
-async function analyze(move = true) {
+async function analyze() {
   if (submit.disabled || request) return;
   const current = new AbortController();
   request = current;
-  error.hidden = result.hidden = get("hint").hidden = true;
+  error.hidden = true;
+  closeReactions();
   updateButtons();
   try {
     const data = await predict(field.value, current.signal);
-    if (request === current) showResult(data, move);
+    if (request === current) showResult(data);
   } catch (problem) {
     if (request !== current) return;
     error.textContent =
@@ -194,26 +173,89 @@ form.addEventListener("submit", (event) => {
 });
 field.addEventListener("input", edit);
 clear.addEventListener("click", () => {
-  field.value = "";
-  edit();
+  fill(field.value || rating() ? { text: "", rating: 0 } : fromSource(item));
   field.focus();
 });
-if (/Mac/.test(navigator.platform)) get("shortcut").textContent = "⌘ ↵";
 form.addEventListener("keydown", (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
     event.preventDefault();
     if (!submit.disabled) form.requestSubmit();
+  } else if (event.key === "Escape" && !reactions.hidden) {
+    closeReactions();
+    get("smile").focus();
   } else if (event.key === "Escape" && request) {
-    edit();
+    cancel();
     get("announcement").textContent = "Análise cancelada.";
   }
 });
+for (const star of stars) {
+  star.addEventListener("change", edit);
+  star.parentElement.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse") paintStars(Number(star.value));
+  });
+}
+document.querySelector(".stars").addEventListener("pointerleave", () => paintStars(rating()));
 
-function useExample(id, move = true) {
-  initialized = true;
-  field.value = sample(id);
-  edit();
-  analyze(move);
+function closeReactions() {
+  reactions.hidden = true;
+  get("smile").setAttribute("aria-expanded", "false");
+}
+
+get("smile").addEventListener("click", () => {
+  if (!reactions.hidden) return closeReactions();
+  reactions.hidden = false;
+  get("smile").setAttribute("aria-expanded", "true");
+  reactions.querySelector("button").focus();
+});
+for (const emoji of reactions.querySelectorAll("button")) {
+  emoji.addEventListener("click", () => {
+    field.setRangeText(emoji.textContent, field.selectionStart, field.selectionEnd, "end");
+    closeReactions();
+    field.focus();
+    edit();
+  });
+}
+for (const event of ["pointerdown", "focusin"]) {
+  document.addEventListener(event, (e) => {
+    if (!e.target.closest(".tools")) closeReactions();
+  });
+}
+
+for (const button of items) {
+  button.addEventListener("click", () => choose(button.dataset.item));
+}
+get("edit").addEventListener("click", () => {
+  compose();
+  field.focus();
+});
+get("new-review").addEventListener("click", () => {
+  compose();
+  fill({ text: "", rating: 0 });
+  field.focus();
+});
+get("expand-copy").addEventListener("click", (event) => {
+  const short = get("review-copy").classList.toggle("short");
+  event.currentTarget.setAttribute("aria-expanded", String(!short));
+  event.currentTarget.textContent = short ? "Ver comentário completo" : "Mostrar menos";
+});
+get("help").addEventListener("click", () => get("about").showModal());
+get("zoom").addEventListener("click", () => {
+  get("full-photo").src = get("product-photo").src;
+  get("full-photo").alt = get("product-photo").alt;
+  get("lightbox").showModal();
+});
+for (const dialog of document.querySelectorAll("dialog")) {
+  dialog.addEventListener("click", (e) => {
+    if (e.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (
+      e.clientX < bounds.left ||
+      e.clientX > bounds.right ||
+      e.clientY < bounds.top ||
+      e.clientY > bounds.bottom
+    )
+      dialog.close();
+  });
 }
 
 for (const filter of document.querySelectorAll("[data-filter]")) {
@@ -240,7 +282,7 @@ function navigate(path, focus = true) {
       link.removeAttribute("aria-current");
     }
   }
-  if (path === "/" && !initialized) useExample("mista", false);
+  if (path !== "/" && request) cancel();
   if (focus) {
     get("main").focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -273,17 +315,26 @@ for (const link of document.querySelectorAll("[data-page]")) {
   link.addEventListener("click", (event) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    if (path === "/") compose();
     goTo(path);
   });
 }
 for (const button of document.querySelectorAll("[data-use]")) {
   button.addEventListener("click", () => {
-    if (button.closest("#samples")) {
-      initialized = true;
-      goTo("/");
-    }
-    useExample(button.dataset.use);
+    choose(button.dataset.use, true);
+    goTo("/");
+    analyze();
   });
 }
+for (const article of document.querySelectorAll("#samples article")) {
+  const thumb =
+    items.find((button) => button.dataset.item === article.id)?.querySelector("img") ||
+    get("parcel");
+  const image = thumb.cloneNode();
+  image.removeAttribute("id");
+  image.hidden = false;
+  article.prepend(image);
+}
+choose("fone");
 window.addEventListener("popstate", () => navigate(currentPage()));
 navigate(currentPage(), false);

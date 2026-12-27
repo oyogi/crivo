@@ -1,6 +1,6 @@
 <section data-view="/exemplos" class="examples" aria-labelledby="example-title" hidden>
-  <h1 id="example-title">Exemplos de leitura</h1>
-  <p class="lead">Escolha um texto para ver a decisão do modelo. A nota de quem escreveu serve de referência e fica fora da análise.</p>
+  <h1 id="example-title">Avaliações de exemplo</h1>
+  <p class="lead">Veja como a loja receberia cada comentário. O Crivo analisa o texto e compara o resultado com as estrelas só depois da decisão.</p>
   <div class="filter" role="group" aria-label="Filtrar exemplos">
     <button type="button" data-filter="all" aria-pressed="true">Todos</button>
     <button type="button" data-filter="5" aria-pressed="false">Nota 5</button>
@@ -9,7 +9,31 @@
     <button type="button" data-filter="extra" aria-pressed="false">Casos de teste</button>
   </div>
   <div id="samples">
-    <article id="mista" data-rating="3">
+    <article id="fone" data-rating="3" data-order="2048" data-variant="Azul-cobalto · Bluetooth">
+      <div>
+        <h2>Fone sem fio Onda</h2>
+        <blockquote>O som fica um pouco grave mas dá para entender.  A bateria dura menos que o informado.</blockquote>
+        <p>Nota 3 · Fora da classificação binária · Registro 54628 · Produto 24630914</p>
+      </div>
+      <button type="button" data-use="fone" aria-label="Analisar fone sem fio Onda">Analisar</button>
+    </article>
+    <article id="tenis" data-rating="5" data-order="2036" data-variant="Areia e laranja · Nº 38">
+      <div>
+        <h2>Tênis Ritmo</h2>
+        <blockquote>Adorei este tênis. Super confortável, bonito, combina com várias roupas. Gostei muito e recomendo.</blockquote>
+        <p>Nota 5 · Treino · Registro 3502 · Produto 27564039</p>
+      </div>
+      <button type="button" data-use="tenis" aria-label="Analisar tênis Ritmo">Analisar</button>
+    </article>
+    <article id="mochila" data-rating="1" data-order="1987" data-variant="Verde-oliva · 18 L">
+      <div>
+        <h2>Mochila Serra</h2>
+        <blockquote>Mochila com material fraco que fornece pouca proteção para o computador.</blockquote>
+        <p>Nota 1 · Validação · Registro 4875 · Produto 28609570</p>
+      </div>
+      <button type="button" data-use="mochila" aria-label="Analisar mochila Serra">Analisar</button>
+    </article>
+    <article id="mista" data-order="1876" data-variant="Guarda-roupa com espelho" data-rating="3">
       <div>
         <h2>Opinião mista</h2>
         <blockquote>O produto é bom, mas um dos espelhos veio quebrado</blockquote>
@@ -17,7 +41,7 @@
       </div>
       <button type="button" data-use="mista" aria-label="Analisar opinião mista">Analisar</button>
     </article>
-    <article id="elogio" data-rating="5">
+    <article id="elogio" data-order="1643" data-variant="Jogo de panelas" data-rating="5">
       <div>
         <h2>Elogio</h2>
         <blockquote>Jogo de panelas excelente material, entrega a tempo, design muito bom.</blockquote>
@@ -25,7 +49,7 @@
       </div>
       <button type="button" data-use="elogio" aria-label="Analisar elogio">Analisar</button>
     </article>
-    <article id="critica" data-rating="1">
+    <article id="critica" data-order="1592" data-variant="Cortina blackout" data-rating="1">
       <div>
         <h2>Crítica</h2>
         <blockquote>O produto é completamente diferente da descrição e da foto. Não recomendo.</blockquote>
@@ -33,7 +57,7 @@
       </div>
       <button type="button" data-use="critica" aria-label="Analisar crítica">Analisar</button>
     </article>
-    <article id="negacao" data-rating="extra">
+    <article id="negacao" data-order="1438" data-variant="Caso de teste" data-rating="extra">
       <div>
         <h2>Negação</h2>
         <blockquote>Não é ruim.</blockquote>
@@ -41,7 +65,7 @@
       </div>
       <button type="button" data-use="negacao" aria-label="Analisar negação">Analisar</button>
     </article>
-    <article id="emojis" data-rating="extra">
+    <article id="emojis" data-order="1210" data-variant="Caso de teste" data-rating="extra">
       <div>
         <h2>Só emojis</h2>
         <blockquote>😍😍😍</blockquote>
@@ -50,5 +74,5 @@
       <button type="button" data-use="emojis" aria-label="Analisar emojis">Analisar</button>
     </article>
   </div>
-  <p class="source">Avaliações da <a href="https://github.com/americanas-tech/b2w-reviews01/blob/4639429ec698d7821fc99a0bc665fa213d9fcd5a/B2W-Reviews01.csv">B2W-Reviews01</a> de Real, Oshiro e Mafra / B2W Digital. Avaliação externa com dados da <a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce">Olist</a>. Dados, modelo e resultados derivados sob <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Os dois casos de teste foram escritos para esta demonstração.</p>
+  <p class="source">Avaliações da <a href="https://github.com/americanas-tech/b2w-reviews01/blob/4639429ec698d7821fc99a0bc665fa213d9fcd5a/B2W-Reviews01.csv">B2W-Reviews01</a> de Real, Oshiro e Mafra / B2W Digital. Avaliação externa com dados da <a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce">Olist</a>. Dados, modelo e resultados derivados sob <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. As fotos, os nomes comerciais e os pedidos são fictícios. Os dois casos de teste foram escritos para esta demonstração.</p>
 </section>

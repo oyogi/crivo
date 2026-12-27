@@ -29,34 +29,70 @@ def audit(page, axe):
         assert not violations, violations
 
 
-def check(page, url, axe):
-    page.goto(url)
-    field = page.get_by_role("textbox", name="Texto da avaliação")
-    expect(page.locator("#decision")).to_be_visible()
+def check_shop(page):
+    field = page.get_by_role("textbox", name="Seu comentário")
+    expect(field).to_be_visible()
+    expect(page.locator("#result")).to_be_hidden()
     page.keyboard.press("Tab")
     expect(page.get_by_text("Pular para o conteúdo")).to_be_focused()
     page.keyboard.press("Enter")
     expect(page.locator("main")).to_be_focused()
-    page.get_by_role("button", name="Emojis", exact=True).click()
-    expect(page.locator("#reason")).to_contain_text("nenhum termo")
-    expect(page.locator("#count")).to_have_text("3 / 10.000")
-    expect(page.locator("#meter")).to_be_hidden()
-    expect(page.locator("#evidence")).to_be_hidden()
+    for trigger, dialog in [("#help", "#about"), ("#zoom", "#lightbox")]:
+        page.locator(trigger).click()
+        expect(page.locator(dialog)).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator(trigger)).to_be_focused()
+
+    three = page.get_by_role("radio", name="3 estrelas, regular")
+    expect(three).to_be_checked()
+    three.press("ArrowRight")
+    expect(page.locator("#rating-name")).to_have_text("Boa")
+    field.fill("rascunho")
+    page.locator('[data-item="tenis"]').click()
+    expect(page.locator("#rating-name")).to_have_text("Excelente")
+    expect(field).to_have_value(page.locator("#tenis blockquote").text_content())
+    page.locator('[data-item="fone"]').click()
+    expect(field).to_have_value("rascunho")
+    expect(page.locator("#rating-name")).to_have_text("Boa")
     page.locator("#clear").click()
     expect(field).to_be_focused()
     expect(page.locator("#submit")).to_be_disabled()
+    expect(page.locator("#rating-name")).to_have_text("Sem nota")
+    for _ in range(3):
+        page.locator("#smile").click()
+        page.get_by_role("button", name="Amei", exact=True).click()
+    expect(field).to_have_value("😍😍😍")
+    expect(page.locator("#count")).to_have_text("3 / 10.000")
+    page.locator("#submit").click()
+    expect(page.locator("#reason")).to_contain_text("nenhum termo")
+    expect(page.locator("#meter")).to_be_hidden()
+    expect(page.locator("#evidence")).to_be_hidden()
+    page.locator("#edit").click()
     field.fill("a" * 10001)
     expect(page.locator("#error")).to_be_visible()
+    page.get_by_role("radio", name="1 estrela, péssima").check()
     field.fill("produto ótimo")
-    field.press("Control+Enter")
+    with page.expect_request("**/predict") as req:
+        field.press("Control+Enter")
+    assert req.value.post_data_json == {"text": "produto ótimo"}
     expect(page.locator("#decision")).to_have_text("Avaliação positiva")
-    expect(page.locator("#terms")).to_contain_text("otimo")
+    expect(page.locator("#conflict")).to_contain_text("1 estrela")
+    page.get_by_role("button", name="otimo", exact=True).click()
+    expect(page.locator("#review-copy mark")).to_have_text("ótimo")
+    page.locator("#edit").click()
+    expect(field).to_be_focused()
+    expect(field).to_have_value("produto ótimo")
+    field.fill("rascunho")
+
     page.locator("nav a[href='/exemplos']").click()
     page.get_by_role("button", name="Nota 3").click()
-    expect(page.locator("article:visible")).to_have_count(1)
+    expect(page.locator("article:visible")).to_have_count(2)
     page.get_by_role("button", name="Analisar opinião mista").click()
-    expect(field).to_have_value("O produto é bom, mas um dos espelhos veio quebrado")
-    field.fill("rascunho")
+    expect(page.locator("#review-copy")).to_have_text(
+        "O produto é bom, mas um dos espelhos veio quebrado"
+    )
+    page.locator('[data-item="fone"]').click()
+    expect(field).to_have_value("rascunho")
     page.locator("nav a[href='/resultados']").click()
     page.locator("#slider").press("ArrowLeft")
     expect(page.locator("#setting")).to_have_text("0,80")
@@ -65,6 +101,10 @@ def check(page, url, axe):
     expect(page.locator("#setting")).to_have_text("0,81")
     page.go_back()
     expect(field).to_have_value("rascunho")
+
+
+def check_requests(page):
+    field = page.get_by_role("textbox", name="Seu comentário")
     pending = []
     page.route("**/predict", pending.append)
     for action in ("editar", "cancelar"):
@@ -100,19 +140,38 @@ def check(page, url, axe):
     expect(page.locator("#terms th")).to_have_text("<b>termo</b>")
     expect(page.locator("#terms b")).to_have_count(0)
     page.unroute("**/predict")
+
+
+def check_layout(page, url, axe):
     for width in (320, 1366):
         page.set_viewport_size({"width": width, "height": 768})
         for path in ("/", "/exemplos", "/resultados"):
             page.goto(url + path)
             expect(page.locator("nav a[aria-current]")).to_have_attribute("href", path)
-            if path == "/":
-                expect(page.locator("#decision")).to_be_visible()
             audit(page, axe)
+            if path == "/":
+                expect(page.locator("#form")).to_be_visible()
+                assert page.locator("#product-photo").evaluate(
+                    "img => img.naturalWidth > 0"
+                )
+                page.locator("#text").fill("produto ótimo")
+                page.locator("#submit").click()
+                expect(page.locator("#decision")).to_be_visible()
+                audit(page, axe)
+                page.locator("#edit").click()
             for scale in (100, 200):
                 page.evaluate("n=>document.documentElement.style.fontSize=n+'%'", scale)
                 assert page.evaluate(
                     "document.documentElement.scrollWidth <= innerWidth"
                 ), (width, scale, path)
+                if path == "/":
+                    assert page.evaluate("""() => {
+                        const star = document.querySelector(".stars svg").getBoundingClientRect();
+                        const next = document.querySelector(".field-head").getBoundingClientRect();
+                        const nav = document.querySelector("nav").getBoundingClientRect();
+                        const photo = document.querySelector(".photo").getBoundingClientRect();
+                        return star.bottom < next.top && nav.bottom < photo.top;
+                    }"""), (width, scale)
 
 
 def check_portable(page, texts, labels):
@@ -125,7 +184,11 @@ def check_portable(page, texts, labels):
     requests = []
     page.on("request", lambda request: requests.append(request.url))
     page.set_content(export_page(bundle))
-    expect(page.locator("#decision")).to_be_visible()
+    expect(page.locator("#submit")).to_be_visible()
+    assert page.locator("#product-photo").evaluate("img => img.naturalWidth > 0")
+    page.locator("#text").fill("produto ótimo")
+    page.locator("#submit").click()
+    expect(page.locator("#decision")).to_have_text("Avaliação positiva")
     for text in ("ótimo produto", "produto péssimo", "produto", "😍😍😍"):
         expected = predict(bundle, text)
         result = page.evaluate("text => predictOffline(text)", text)
@@ -160,7 +223,11 @@ def main():
                 page = browser.new_page(locale="pt-BR")
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
-                check(page, f"http://127.0.0.1:{server.server_port}", axe)
+                url = f"http://127.0.0.1:{server.server_port}"
+                page.goto(url)
+                check_shop(page)
+                check_requests(page)
+                check_layout(page, url, axe)
                 portable = browser.new_page(offline=True, locale="pt-BR")
                 portable.on("pageerror", lambda error: errors.append(str(error)))
                 check_portable(portable, texts, labels)

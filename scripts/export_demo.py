@@ -9,7 +9,7 @@ from pathlib import Path
 
 from crivo.artifacts import RELEASE_MODEL, VERSION, ensure_model
 from crivo.train import load_bundle
-from crivo.web import render_page
+from crivo.web import ASSETS, render_page
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src/crivo"
@@ -64,9 +64,13 @@ def export_page(bundle):
         .replace('<link rel="stylesheet" href="/style.css">', f"<style>{css}</style>")
         .replace(f"Modelo {VERSION}", f"Modelo {VERSION} · Offline")
     )
+    for url, mime in ASSETS.items():
+        if mime == "image/webp":
+            html = html.replace(url, data_uri(url[1:], mime))
     scripts = [
         Path(__file__).with_name("portable.js"),
         SRC / "results.js",
+        SRC / "receipt.js",
         SRC / "app.js",
     ]
     for script in scripts[1:]:

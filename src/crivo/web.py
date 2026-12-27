@@ -11,11 +11,16 @@ MAX_BODY_BYTES = 32 * 1024
 PAGES = ("/", "/exemplos", "/resultados")
 ASSETS = {
     "/style.css": "text/css; charset=utf-8",
+    "/receipt.js": "text/javascript; charset=utf-8",
     "/app.js": "text/javascript; charset=utf-8",
     "/results.js": "text/javascript; charset=utf-8",
     "/fonts/newsreader.woff2": "font/woff2",
     "/fonts/public-sans.woff2": "font/woff2",
     "/mark.svg": "image/svg+xml",
+    "/products/fone.webp": "image/webp",
+    "/products/tenis.webp": "image/webp",
+    "/products/mochila.webp": "image/webp",
+    "/products/pacote.webp": "image/webp",
 }
 
 
@@ -26,6 +31,7 @@ def render_page(published: bool) -> str:
     return (
         read("demo.html")
         .replace("@@examples@@", read("examples.html"))
+        .replace("@@receipt@@", read("receipt.html"))
         .replace("@@results@@", read("results.html"))
         .replace("@@metrics@@", read("results.json"))
         .replace("@@model@@", f"Modelo {VERSION}" if published else "Modelo local")
