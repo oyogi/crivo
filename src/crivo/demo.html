@@ -5,11 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <title>Avaliar compra · Crivo</title>
+    @@head@@
     <link rel="icon" href="/mark.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/style.css">
-    <script src="/results.js" defer></script>
-    <script src="/receipt.js" defer></script>
-    <script src="/app.js" defer></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -18,17 +15,13 @@
       </symbol>
       <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
       <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
-      <symbol id="bag" viewBox="0 0 24 24">
-        <path d="M4 7h16l1 12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 9V6a4 4 0 0 1 8 0v3"/>
-      </symbol>
-      <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></symbol>
       <symbol id="pencil" viewBox="0 0 24 24"><path d="m3 21 5-1L21 7l-4-4L4 16zM14 6l4 4"/></symbol>
     </svg>
 
     <a class="skip" href="#main">Pular para o conteúdo</a>
     <header>
       <div class="masthead shell">
-        <a class="brand" href="/" data-page aria-label="Crivo, início">@@mark@@crivo</a>
+        <a class="brand" href="/" data-page aria-label="Crivo, início">@@wordmark@@</a>
         <nav aria-label="Principal">
           <a href="/" data-page>Avaliar compra</a>
           <a href="/exemplos" data-page>Exemplos</a>
@@ -43,96 +36,101 @@
     <main id="main" class="shell" tabindex="-1">
       <noscript>Ative o JavaScript para experimentar a avaliação de uma compra.</noscript>
       <section data-view="/" class="checkout" aria-label="Avaliação de compra" hidden>
-        <div class="product">
-          <div class="photo">
-            <img id="product-photo" alt="">
-            <span class="delivered">
-              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/>
-                <path d="m7.6 12 3 3 5.9-6.1" stroke="white" stroke-width="2.3"/>
-              </svg>
-              Entregue
-            </span>
-            <button type="button" id="zoom" aria-label="Ampliar foto do produto" aria-haspopup="dialog">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>
-              </svg>
-            </button>
-          </div>
-          <div class="product-info" aria-live="polite" aria-atomic="true">
-            <strong id="product-name"></strong>
-            <span id="variant"></span>
-          </div>
-          <div class="picks" role="group" aria-label="Escolha uma compra para avaliar">
-            <button type="button" data-item="fone" aria-label="Avaliar fone sem fio Onda" title="Fone sem fio Onda">
-              <img src="/products/fone.webp" alt="">
-            </button>
-            <button type="button" data-item="tenis" aria-label="Avaliar tênis Ritmo" title="Tênis Ritmo">
-              <img src="/products/tenis.webp" alt="">
-            </button>
-            <button type="button" data-item="mochila" aria-label="Avaliar mochila Serra" title="Mochila Serra">
-              <img src="/products/mochila.webp" alt="">
-            </button>
-          </div>
-          <img src="/products/pacote.webp" id="parcel" alt="" hidden>
+        <div class="picks" role="group" aria-label="Escolha uma compra para avaliar">
+          <button type="button" data-item="fone" aria-label="Fone sem fio Onda">
+            <img src="/products/fone.svg" alt=""> Fone
+          </button>
+          <button type="button" data-item="tenis" aria-label="Tênis Ritmo">
+            <img src="/products/tenis.svg" alt=""> Tênis
+          </button>
+          <button type="button" data-item="mochila" aria-label="Mochila Serra">
+            <img src="/products/mochila.svg" alt=""> Mochila
+          </button>
         </div>
-        <div class="workspace">
-          <form id="form">
+        <div class="card">
+          <div class="product">
             <div class="order">
-              <svg class="icon" aria-hidden="true"><use href="#bag"/></svg>
               <span id="order-number"></span>
+              <button type="button" id="zoom" aria-label="Ampliar ilustração do produto" aria-haspopup="dialog">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>
+                </svg>
+              </button>
             </div>
-            <h1 id="heading">Como foi sua compra?</h1>
-            <fieldset>
-              <legend class="sr">Sua nota em estrelas, opcional</legend>
-              <div class="grade">
-                <div class="stars">
-                  <label><input type="radio" name="rating" value="1" aria-label="1 estrela, péssima"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
-                  <label><input type="radio" name="rating" value="2" aria-label="2 estrelas, ruim"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
-                  <label><input type="radio" name="rating" value="3" aria-label="3 estrelas, regular"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
-                  <label><input type="radio" name="rating" value="4" aria-label="4 estrelas, boa"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
-                  <label><input type="radio" name="rating" value="5" aria-label="5 estrelas, excelente"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
-                </div>
-                <span id="rating-name" aria-hidden="true"></span>
+            <div class="photo">
+              <img id="product-photo" alt="">
+            </div>
+            <div class="product-info" aria-live="polite" aria-atomic="true">
+              <div>
+                <strong id="product-name"></strong>
+                <span id="variant"></span>
               </div>
-            </fieldset>
-            <div class="field-head">
-              <label for="text">Seu comentário</label>
-              <button id="clear" type="button">Limpar</button>
+              <svg class="code" aria-hidden="true" viewBox="0 0 68 30" stroke="currentColor">
+                <path d="M1 0v30M6 0v30M17 0v30M25 0v30M31 0v30M36 0v30M43 0v30M50 0v30M67 0v30"/>
+                <path stroke-width="2.5" d="M11 0v30M21 0v30M28 0v30M39 0v30M47 0v30M54 0v30M64 0v30"/>
+                <path stroke-width="4" d="M4 0v30M14 0v30M33 0v30M59 0v30"/>
+              </svg>
             </div>
-            <div class="editor">
-              <textarea id="text" rows="4" placeholder="O que você gostou ou mudaria no produto?"
-                aria-describedby="guide count" aria-errormessage="error" required autocomplete="off"></textarea>
-              <div class="tools">
-                <button type="button" id="smile" aria-expanded="false" aria-controls="reactions" aria-label="Inserir emoji" title="Inserir emoji">
-                  <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="9.2"/><path d="M9 9.4v.5m6-.5v.5M8.5 14a4 4 0 0 0 7 0"/>
-                  </svg>
+            <img src="/products/pacote.svg" id="parcel" alt="" hidden>
+          </div>
+          <div class="workspace">
+            <form id="form" data-max-bytes="@@max_bytes@@" data-limit="@@max_chars@@">
+              <div class="post">
+                <span>Cartão-resposta</span>
+                @@stamp@@
+              </div>
+              <h1 id="heading"></h1>
+              <fieldset>
+                <legend class="sr">Sua nota em estrelas, opcional</legend>
+                <div class="grade">
+                  <div class="stars">
+                    <label><input type="radio" name="rating" value="1" aria-label="1 estrela, péssima"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
+                    <label><input type="radio" name="rating" value="2" aria-label="2 estrelas, ruim"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
+                    <label><input type="radio" name="rating" value="3" aria-label="3 estrelas, regular"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
+                    <label><input type="radio" name="rating" value="4" aria-label="4 estrelas, boa"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
+                    <label><input type="radio" name="rating" value="5" aria-label="5 estrelas, excelente"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
+                  </div>
+                  <span id="rating-name" aria-hidden="true"></span>
+                  <button id="unrate" type="button" aria-label="Retirar nota" title="Retirar a nota sem apagar o texto"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+                </div>
+              </fieldset>
+              <div class="field-head">
+                <label for="text">Seu comentário</label>
+                <button id="clear" type="button">Limpar</button>
+              </div>
+              <div class="editor">
+                <textarea id="text" rows="3" placeholder="O que funcionou bem? O que podia melhorar?"
+                  aria-describedby="guide count" aria-errormessage="error" required autocomplete="off"></textarea>
+                <div class="tools">
+                  <button type="button" id="smile" aria-expanded="false" aria-controls="reactions" aria-label="Inserir emoji" title="Inserir emoji">
+                    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="9.2"/><path d="M9 9.4v.5m6-.5v.5M8.5 14a4 4 0 0 0 7 0"/>
+                    </svg>
+                  </button>
+                  <div id="reactions" role="group" aria-label="Emojis" hidden>
+                    <button type="button" aria-label="Amei">😍</button>
+                    <button type="button" aria-label="Sorriso">😊</button>
+                    <button type="button" aria-label="Gostei">👍</button>
+                    <button type="button" aria-label="Indiferente">😐</button>
+                    <button type="button" aria-label="Triste">😢</button>
+                    <button type="button" aria-label="Irritado">😡</button>
+                  </div>
+                  <span id="count"></span>
+                </div>
+              </div>
+              <p id="error" role="alert" hidden></p>
+              <div class="send">
+                <button id="submit" type="submit" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter"
+                  title="Enviar com Ctrl + Enter ou ⌘ + Enter">
+                  <span id="verb">Enviar avaliação</span>
+                  <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
                 </button>
-                <div id="reactions" role="group" aria-label="Emojis" hidden>
-                  <button type="button" aria-label="Amei">😍</button>
-                  <button type="button" aria-label="Sorriso">😊</button>
-                  <button type="button" aria-label="Gostei">👍</button>
-                  <button type="button" aria-label="Indiferente">😐</button>
-                  <button type="button" aria-label="Triste">😢</button>
-                  <button type="button" aria-label="Irritado">😡</button>
-                </div>
-                <span id="count"></span>
+                <p id="guide" class="privacy">Simulação local.<br> Nada será publicado.</p>
               </div>
-            </div>
-            <p id="error" role="alert" hidden></p>
-            <button id="submit" type="submit" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter"
-              title="Enviar com Ctrl + Enter ou ⌘ + Enter">
-              <span id="verb">Enviar avaliação</span>
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-6 18-4-8-8-4zM11 13 21 3"/></svg>
-            </button>
-            <p id="guide" class="privacy">
-              <svg class="icon" aria-hidden="true"><use href="#lock"/></svg>
-              Simulação local. Nada será publicado.
-            </p>
-          </form>
-          <p id="announcement" role="status" class="sr" aria-atomic="true"></p>
-          @@receipt@@
+            </form>
+            <p id="announcement" role="status" class="sr" aria-atomic="true"></p>
+            @@receipt@@
+          </div>
         </div>
       </section>
       @@examples@@
@@ -152,14 +150,14 @@
       <form method="dialog"><button aria-label="Fechar explicação" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>
       <h2 id="about-title">Como funciona</h2>
       <ol>
-        <li><strong>Escolha uma compra.</strong> Os produtos e pedidos são fictícios. O comentário e as estrelas iniciais vêm de avaliações da B2W sobre o mesmo tipo de produto.</li>
-        <li><strong>Escreva sua opinião.</strong> Use o exemplo ou selecione Limpar para começar do zero. As estrelas são opcionais. O texto fica neste dispositivo.</li>
-        <li><strong>Veja a análise da loja.</strong> Ao enviar, você simula o que aconteceria depois da compra. O Crivo usa somente o comentário para identificar uma opinião positiva, negativa ou que precisa de revisão.</li>
+        <li><strong>Escolha uma compra.</strong> Os pedidos são fictícios. Para cada item, separamos um comentário real da B2W sobre aquele tipo de produto, com a nota original.</li>
+        <li><strong>Escreva sua opinião.</strong> Você pode editar o exemplo ou começar do zero. A nota é opcional. Use Ctrl + Enter ou ⌘ + Enter para enviar.</li>
+        <li><strong>Veja a análise da loja.</strong> Só o comentário entra no modelo. Quando faltam elementos para decidir se a avaliação é positiva ou negativa, o Crivo pede revisão.</li>
       </ol>
-      <p>Cada produto guarda um rascunho na memória da página. Ao recarregar ou fechar a aba, as alterações se perdem.</p>
+      <p>Nada é publicado. Os rascunhos ficam nesta aba até você recarregar ou fechar a página.</p>
     </dialog>
-    <dialog id="lightbox" aria-label="Foto ampliada do produto">
-      <form method="dialog"><button aria-label="Fechar foto" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>
+    <dialog id="lightbox" aria-label="Ilustração ampliada do produto">
+      <form method="dialog"><button aria-label="Fechar ilustração" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>
       <img id="full-photo" alt="">
     </dialog>
     <script type="application/json" id="metrics">@@metrics@@</script>

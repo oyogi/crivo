@@ -50,6 +50,7 @@ def check_shop(page):
     field.fill("rascunho")
     page.locator('[data-item="tenis"]').click()
     expect(page.locator("#rating-name")).to_have_text("Excelente")
+    expect(page.locator("#heading")).to_have_text("O tênis calçou bem?")
     expect(field).to_have_value(page.locator("#tenis blockquote").text_content())
     page.locator('[data-item="fone"]').click()
     expect(field).to_have_value("rascunho")
@@ -57,7 +58,14 @@ def check_shop(page):
     page.locator("#clear").click()
     expect(field).to_be_focused()
     expect(page.locator("#submit")).to_be_disabled()
+    expect(page.locator("#rating-name")).to_have_text("Boa")
+    page.get_by_role("button", name="Desfazer").click()
+    expect(field).to_have_value("rascunho")
+    page.get_by_role("button", name="Retirar nota").press("Enter")
+    expect(page.get_by_role("radio", name="4 estrelas, boa")).to_be_focused()
     expect(page.locator("#rating-name")).to_have_text("Sem nota")
+    expect(field).to_have_value("rascunho")
+    page.locator("#clear").click()
     for _ in range(3):
         page.locator("#smile").click()
         page.get_by_role("button", name="Amei", exact=True).click()
@@ -70,6 +78,11 @@ def check_shop(page):
     page.locator("#edit").click()
     field.fill("a" * 10001)
     expect(page.locator("#error")).to_be_visible()
+    field.fill("😍" * 8190)
+    expect(page.locator("#error")).to_contain_text("32 KiB")
+    expect(page.locator("#submit")).to_be_disabled()
+    field.fill("😍" * 8189)
+    expect(page.locator("#submit")).to_be_enabled()
     page.get_by_role("radio", name="1 estrela, péssima").check()
     field.fill("produto ótimo")
     with page.expect_request("**/predict") as req:
@@ -91,7 +104,7 @@ def check_shop(page):
     expect(page.locator("#review-copy")).to_have_text(
         "O produto é bom, mas um dos espelhos veio quebrado"
     )
-    page.locator('[data-item="fone"]').click()
+    page.locator("nav a[href='/']").click()
     expect(field).to_have_value("rascunho")
     page.locator("nav a[href='/resultados']").click()
     page.locator("#slider").press("ArrowLeft")
@@ -151,9 +164,12 @@ def check_layout(page, url, axe):
             audit(page, axe)
             if path == "/":
                 expect(page.locator("#form")).to_be_visible()
-                assert page.locator("#product-photo").evaluate(
-                    "img => img.naturalWidth > 0"
-                )
+                for product in ("tenis", "mochila", "fone"):
+                    page.locator(f'[data-item="{product}"]').click()
+                    page.locator("#product-photo").evaluate("img => img.decode()")
+                    assert page.locator("#text").evaluate(
+                        "el => el.scrollHeight <= el.clientHeight + 2"
+                    ), (width, product)
                 page.locator("#text").fill("produto ótimo")
                 page.locator("#submit").click()
                 expect(page.locator("#decision")).to_be_visible()
@@ -167,10 +183,13 @@ def check_layout(page, url, axe):
                 if path == "/":
                     assert page.evaluate("""() => {
                         const star = document.querySelector(".stars svg").getBoundingClientRect();
+                        const clear = document.querySelector("#unrate").getBoundingClientRect();
+                        const card = document.querySelector(".card").getBoundingClientRect();
                         const next = document.querySelector(".field-head").getBoundingClientRect();
                         const nav = document.querySelector("nav").getBoundingClientRect();
                         const photo = document.querySelector(".photo").getBoundingClientRect();
-                        return star.bottom < next.top && nav.bottom < photo.top;
+                        return star.bottom < next.top && nav.bottom < photo.top
+                            && clear.right <= card.right && clear.bottom < next.top;
                     }"""), (width, scale)
 
 
@@ -186,6 +205,9 @@ def check_portable(page, texts, labels):
     page.set_content(export_page(bundle))
     expect(page.locator("#submit")).to_be_visible()
     assert page.locator("#product-photo").evaluate("img => img.naturalWidth > 0")
+    page.locator("#text").fill("😍" * 8190)
+    expect(page.locator("#error")).to_contain_text("32 KiB")
+    expect(page.locator("#submit")).to_be_disabled()
     page.locator("#text").fill("produto ótimo")
     page.locator("#submit").click()
     expect(page.locator("#decision")).to_have_text("Avaliação positiva")

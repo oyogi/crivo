@@ -110,11 +110,11 @@ function describe(data) {
   }
   if (data.decisao === "revisar") {
     if (data.score < 0.55)
-      return "O modelo ficou perto de um empate entre as duas classes. O score ficou abaixo do mínimo para uma decisão automática.";
-    return "O score ficou abaixo do limiar. Uma pessoa precisa verificar o comentário antes de classificá-lo.";
+      return "O modelo ficou dividido entre elogio e crítica. A loja precisa ler o comentário para decidir.";
+    return "O resultado ficou abaixo do mínimo para decidir. A loja precisa ler o comentário antes de classificá-lo.";
   }
   return (
-    "O score atingiu o mínimo para classificação automática. O termo com maior peso foi “" +
+    "O resultado atingiu o mínimo para a decisão automática. O termo de maior peso foi “" +
     data.termos[0].termo +
     "”."
   );

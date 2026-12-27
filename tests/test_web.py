@@ -115,6 +115,17 @@ def test_unknown_routes_return_404(handler, method, path):
     assert status == 404
 
 
+def test_routes_ignore_query_strings(handler):
+    assert request(handler, "GET", "/exemplos?ref=doc")[0] == 200
+    assert request(handler, "GET", "/products/fone.svg?v=1")[0] == 200
+    assert request(handler, "POST", "/predict?v=1", b'{"text":"produto"}')[0] == 200
+
+
+def test_excessive_json_nesting_returns_400(handler):
+    status, _, _ = request(handler, "POST", "/predict", b"[" * 6000 + b"]" * 6000)
+    assert status == 400
+
+
 def test_empty_vocabulary_omits_score(handler):
     status, _, response = request(
         handler, "POST", "/predict", json.dumps({"text": "😍😍😍"}).encode()
@@ -138,8 +149,10 @@ def test_packaged_scripts_and_fonts(handler):
         assert response
         if url.endswith(".woff2"):
             assert response.startswith(b"wOF2")
-        if url.endswith(".webp"):
-            assert response.startswith(b"RIFF") and response[8:12] == b"WEBP"
+        if url.endswith(".svg"):
+            from xml.etree import ElementTree
+
+            assert ElementTree.fromstring(response).tag.endswith("}svg")
 
 
 def test_body_limit_is_inclusive_and_length_allows_leading_zeroes(handler):

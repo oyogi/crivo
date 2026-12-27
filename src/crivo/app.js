@@ -12,10 +12,16 @@ const items = [...document.querySelectorAll("[data-item]")];
 const stars = [...document.querySelectorAll(".stars input")];
 const reactions = get("reactions");
 const drafts = new Map();
-const limit = 10000;
+const limit = Number(form.dataset.limit);
+const maxBytes = Number(form.dataset.maxBytes);
+const byteError = `Seu comentário passou de ${maxBytes / 1024} KiB. Reduza o texto ou a quantidade de emojis.`;
+const encoder = new TextEncoder();
+const shop = document.querySelector(".checkout");
+let lastProduct = items[0].dataset.item;
 let request = null;
 let item = null;
 let example = false;
+let removedText = "";
 
 function fromSource(id) {
   const article = get(id);
@@ -36,12 +42,16 @@ function paintStars(n) {
 }
 
 function updateButtons() {
+  const sample = fromSource(item);
   clear.textContent =
-    field.value === fromSource(item).text
+    field.value === sample.text && rating() === sample.rating
       ? "Limpar exemplo"
-      : field.value || rating()
-        ? "Limpar"
-        : "Usar exemplo";
+      : field.value
+        ? "Limpar texto"
+        : removedText
+          ? "Desfazer"
+          : "Usar exemplo";
+  get("unrate").hidden = !rating();
   submit.disabled = !field.value.trim() || !field.validity.valid;
   submit.setAttribute("aria-disabled", String(submit.disabled || Boolean(request)));
   form.setAttribute("aria-busy", String(Boolean(request)));
@@ -49,7 +59,8 @@ function updateButtons() {
 }
 
 function cancel() {
-  request?.abort();
+  if (!request) return;
+  request.abort();
   request = null;
   updateButtons();
 }
@@ -57,9 +68,14 @@ function cancel() {
 function edit() {
   cancel();
   get("announcement").textContent = "";
+  if (field.value) removedText = "";
   const count = Array.from(field.value).length;
-  get("count").textContent = count.toLocaleString("pt-BR") + " / 10.000";
-  const message = count > limit ? "Reduza a avaliação para até 10.000 caracteres." : "";
+  const max = limit.toLocaleString("pt-BR");
+  get("count").textContent = count.toLocaleString("pt-BR") + " / " + max;
+  let message = "";
+  if (count > limit) message = `Reduza a avaliação para até ${max} caracteres.`;
+  else if (encoder.encode(JSON.stringify({ text: field.value })).length > maxBytes)
+    message = byteError;
   field.setCustomValidity(message);
   field.setAttribute("aria-invalid", String(Boolean(message)));
   error.hidden = !message;
@@ -85,19 +101,26 @@ function compose() {
 }
 
 function choose(id, sample = false) {
+  removedText = "";
   item = id;
   example = sample;
   const article = get(id);
   const product = items.find((button) => button.dataset.item === id);
   const name = article.querySelector("h2").textContent;
-  get("order-number").textContent = "Pedido #CR-" + article.dataset.order;
+  if (!sample) lastProduct = id;
+  shop.dataset.product = product ? id : "pacote";
+  get("lightbox").dataset.product = shop.dataset.product;
+  get("heading").textContent = article.dataset.question || "O que achou da compra?";
+  get("order-number").textContent = "Pedido n.º " + article.dataset.order;
   get("product-name").textContent = name;
   get("variant").textContent = article.dataset.variant;
   const photo = get("product-photo");
   photo.src = (product?.querySelector("img") || get("parcel")).src;
-  photo.alt = product ? name + ", " + article.dataset.variant : "Pacote ilustrativo da loja";
+  photo.alt = product
+    ? "Ilustração do produto · " + name
+    : "Caixa de encomenda com fita e etiqueta";
   for (const button of items) {
-    button.setAttribute("aria-pressed", String(button === product && !sample));
+    button.setAttribute("aria-pressed", String(button === product));
   }
   compose();
   fill(sample ? fromSource(id) : drafts.get(id) || fromSource(id));
@@ -134,10 +157,7 @@ async function predict(text, signal) {
     signal,
   });
   const data = await response.json();
-  if (response.status === 413)
-    throw new Error(
-      "O texto ultrapassou o limite de 32 KiB. Reduza a avaliação e tente de novo.",
-    );
+  if (response.status === 413) throw new Error(byteError);
   if (!response.ok) throw new Error(data.erro || "Não foi possível analisar o texto.");
   return data;
 }
@@ -173,7 +193,17 @@ form.addEventListener("submit", (event) => {
 });
 field.addEventListener("input", edit);
 clear.addEventListener("click", () => {
-  fill(field.value || rating() ? { text: "", rating: 0 } : fromSource(item));
+  if (field.value) {
+    const initial = fromSource(item);
+    const untouched = field.value === initial.text && rating() === initial.rating;
+    removedText = untouched ? "" : field.value;
+    fill({ text: "", rating: untouched ? 0 : rating() });
+  } else if (removedText) {
+    fill({ text: removedText, rating: rating() });
+  } else {
+    const sample = fromSource(item);
+    fill({ text: sample.text, rating: rating() || sample.rating });
+  }
   field.focus();
 });
 form.addEventListener("keydown", (event) => {
@@ -187,6 +217,14 @@ form.addEventListener("keydown", (event) => {
     cancel();
     get("announcement").textContent = "Análise cancelada.";
   }
+});
+get("unrate").addEventListener("click", () => {
+  const selected = stars.find((star) => star.checked);
+  if (!selected) return;
+  selected.checked = false;
+  edit();
+  selected.focus();
+  get("announcement").textContent = "Nota retirada. O comentário foi mantido.";
 });
 for (const star of stars) {
   star.addEventListener("change", edit);
@@ -315,7 +353,10 @@ for (const link of document.querySelectorAll("[data-page]")) {
   link.addEventListener("click", (event) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (path === "/") compose();
+    if (path === "/") {
+      if (example) choose(lastProduct);
+      else compose();
+    }
     goTo(path);
   });
 }
@@ -333,8 +374,9 @@ for (const article of document.querySelectorAll("#samples article")) {
   const image = thumb.cloneNode();
   image.removeAttribute("id");
   image.hidden = false;
+  article.dataset.product = thumb === get("parcel") ? "pacote" : article.id;
   article.prepend(image);
 }
-choose("fone");
+choose(lastProduct);
 window.addEventListener("popstate", () => navigate(currentPage()));
 navigate(currentPage(), false);

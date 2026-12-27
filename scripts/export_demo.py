@@ -9,7 +9,7 @@ from pathlib import Path
 
 from crivo.artifacts import RELEASE_MODEL, VERSION, ensure_model
 from crivo.train import load_bundle
-from crivo.web import ASSETS, render_page
+from crivo.web import ASSETS, SCRIPTS, STYLES, render_page
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src/crivo"
@@ -47,34 +47,26 @@ def data_uri(path, mime):
 
 
 def export_page(bundle):
-    html = render_page(published=True)
-    css = (SRC / "style.css").read_text(encoding="utf-8")
+    css = "\n".join((SRC / name).read_text(encoding="utf-8") for name in STYLES)
     licenses = [ROOT / "LICENSE"]
     for font in ("newsreader", "public-sans"):
         path = f"fonts/{font}.woff2"
         css = css.replace("/" + path, data_uri(path, "font/woff2"))
         licenses.append(SRC / f"fonts/{font}-LICENSE.txt")
     notices = "\n".join(p.read_text(encoding="utf-8") for p in licenses)
-    html = (
-        html.replace(
-            '<meta charset="utf-8">',
-            f'<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{POLICY}">',
-        )
-        .replace("/mark.svg", data_uri("mark.svg", "image/svg+xml"))
-        .replace('<link rel="stylesheet" href="/style.css">', f"<style>{css}</style>")
-        .replace(f"Modelo {VERSION}", f"Modelo {VERSION} · Offline")
+    head = (
+        f'<meta http-equiv="Content-Security-Policy" content="{POLICY}">\n'
+        f"<style>{css}</style>"
     )
+    html = render_page(published=True, inline_head=head)
+    html = html.replace(f"Modelo {VERSION}", f"Modelo {VERSION} · Offline")
     for url, mime in ASSETS.items():
-        if mime == "image/webp":
+        if mime.startswith("image/"):
             html = html.replace(url, data_uri(url[1:], mime))
     scripts = [
         Path(__file__).with_name("portable.js"),
-        SRC / "results.js",
-        SRC / "receipt.js",
-        SRC / "app.js",
+        *(SRC / name for name in SCRIPTS),
     ]
-    for script in scripts[1:]:
-        html = html.replace(f'<script src="/{script.name}" defer></script>', "")
     javascript = "\n".join(p.read_text(encoding="utf-8") for p in scripts)
     return html.replace(
         "</body>",
