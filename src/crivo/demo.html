@@ -1,36 +1,160 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Analisar · Crivo</title><link rel="stylesheet" href="/style.css"></head>
-<body><div class="shell"><header><a class="brand" href="/">crivo<span>avaliações em português</span></a><nav aria-label="Navegação"><a href="/" aria-current="page">Analisar</a><a href="/exemplos" >Exemplos</a></nav></header><main><form id="form"><div class="field-heading"><label for="text">Texto da avaliação</label><span id="count" class="count">0 / 10.000</span></div><textarea id="text" maxlength="10000" aria-describedby="count" placeholder="Escreva ou cole uma avaliação…" required></textarea><div class="actions"><small>Ctrl + Enter para analisar</small><div class="action-buttons"><button id="clear" class="quiet" type="button" disabled>Limpar</button><button id="submit" type="submit" disabled>Analisar</button></div></div><p id="error" role="alert" hidden></p></form>
-<section class="result" id="result" aria-live="polite" hidden><p class="eyebrow">Resultado</p><h1 id="decision"></h1><p id="reason" hidden></p><details id="analysis"><summary>Ver análise</summary><div class="stats"><div>Score<span id="score"></span></div><div>Limiar<span id="threshold"></span></div></div><table id="terms"><thead><tr><th scope="col">Termo</th><th scope="col">Peso</th></tr></thead><tbody id="term-rows"></tbody></table></details></section></main><footer><span><a href="https://github.com/americanas-tech/b2w-reviews01">B2W-Reviews01</a> · Americanas, 2018</span><a href="https://github.com/oyogi/crivo">GitHub ↗</a></footer></div><script>
-const form=document.querySelector('#form'),text=document.querySelector('#text'),button=document.querySelector('#submit'),clear=document.querySelector('#clear'),result=document.querySelector('#result'),error=document.querySelector('#error');
-const format=value=>new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4}).format(value);
-const countFormat=new Intl.NumberFormat('pt-BR');
-let controller=null,generation=0;
-function ready(){button.disabled=!text.value.trim();clear.disabled=!text.value.length;button.textContent='Analisar';form.setAttribute('aria-busy','false');}
-function updateCount(){document.querySelector('#count').textContent=countFormat.format(text.value.length)+' / 10.000';}
-function cancel(){generation++;if(controller)controller.abort();controller=null;ready();}
-text.addEventListener('input',()=>{cancel();updateCount();result.hidden=true;error.hidden=true;});
-clear.addEventListener('click',()=>{cancel();text.value='';updateCount();ready();result.hidden=true;error.hidden=true;text.focus();});
-text.addEventListener('keydown',event=>{
- if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();if(!button.disabled)form.requestSubmit();}
- if(event.key==='Escape'&&controller){event.preventDefault();cancel();}
-});
-form.addEventListener('submit',async event=>{
- event.preventDefault();if(!text.value.trim())return;
- if(controller)controller.abort();controller=new AbortController();const current=++generation,submitted=text.value;
- button.disabled=true;button.textContent='Analisando…';error.hidden=true;result.hidden=true;form.setAttribute('aria-busy','true');
- try{
-  const response=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:submitted}),signal:controller.signal});
-  const data=await response.json();if(current!==generation)return;if(!response.ok)throw new Error(data.erro||'Não foi possível analisar. Tente novamente.');
-  result.dataset.decision=data.decisao;document.querySelector('#decision').textContent={positiva:'Positiva',negativa:'Negativa',revisar:'Revisar'}[data.decisao];
-  const reason=document.querySelector('#reason');reason.hidden=data.decisao!=='revisar';reason.textContent=data.motivo==='sem_vocabulario'?'Nenhum termo reconhecido.':'O score ficou abaixo do limiar.';
-  document.querySelector('#score').textContent=format(data.score);document.querySelector('#threshold').textContent=format(data.limiar);
-  const rows=document.querySelector('#term-rows');rows.replaceChildren();
-  for(const term of data.termos){const row=document.createElement('tr'),name=document.createElement('td'),weight=document.createElement('td');name.textContent=term.termo;weight.textContent=(term.peso>0?'+':'')+format(term.peso);weight.className=term.peso>0?'positive':'negative';row.append(name,weight);rows.append(row);}
-  document.querySelector('#terms').hidden=data.termos.length===0;document.querySelector('#analysis').open=false;result.hidden=false;
- }catch(problem){if(current!==generation||problem.name==='AbortError')return;error.textContent=problem.message;error.hidden=false;}
- finally{if(current===generation){controller=null;ready();}}
-});
-updateCount();ready();
-try{const selected=sessionStorage.getItem('crivo-example');if(selected){text.value=selected;sessionStorage.removeItem('crivo-example');updateCount();ready();form.requestSubmit();}}catch{}
-</script></body></html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="description" content="Escreva uma avaliação de compra e veja como o Crivo identifica elogios, críticas e comentários que pedem revisão.">
+    <title>Avaliar compra · Crivo</title>
+    @@head@@
+    <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+      <symbol id="star" viewBox="0 0 32 32">
+        <path d="M14.4 3.1a1.8 1.8 0 0 1 3.2 0l3.6 7.4 8 1.2a1.8 1.8 0 0 1 1 3.1l-5.8 5.6 1.4 8a1.8 1.8 0 0 1-2.6 1.9L16 26.5l-7.2 3.8a1.8 1.8 0 0 1-2.6-1.9l1.4-8-5.8-5.6a1.8 1.8 0 0 1 1-3.1l8-1.2z"/>
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+      <symbol id="pencil" viewBox="0 0 24 24"><path d="m3 21 5-1L21 7l-4-4L4 16zM14 6l4 4"/></symbol>
+    </svg>
+
+    <a class="skip" href="#main">Pular para o conteúdo</a>
+    <header>
+      <div class="masthead shell">
+        <a class="brand" href="/" data-page aria-label="Crivo, início">@@wordmark@@</a>
+        <nav aria-label="Principal">
+          <a href="/" data-page>Avaliar compra</a>
+          <a href="/exemplos" data-page>Exemplos</a>
+        </nav>
+        <button id="help" type="button" aria-haspopup="dialog">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .5-1 1.2-1 2.2m0 3v.1"/></svg>
+          Como funciona
+        </button>
+      </div>
+    </header>
+    <main id="main" class="shell" tabindex="-1">
+      <noscript>Ative o JavaScript para experimentar a avaliação de uma compra.</noscript>
+      <section data-view="/" class="checkout" aria-label="Avaliação de compra" hidden>
+        <div class="picks" role="group" aria-label="Escolha uma compra para avaliar">
+          <button type="button" data-item="fone" aria-label="Fone sem fio Onda">
+            <img src="/products/fone.svg" alt=""> Fone
+          </button>
+          <button type="button" data-item="tenis" aria-label="Tênis Ritmo">
+            <img src="/products/tenis.svg" alt=""> Tênis
+          </button>
+          <button type="button" data-item="mochila" aria-label="Mochila Serra">
+            <img src="/products/mochila.svg" alt=""> Mochila
+          </button>
+        </div>
+        <div class="card">
+          <div class="product">
+            <div class="order">
+              <span id="order-number"></span>
+              <button type="button" id="zoom" aria-label="Ampliar ilustração do produto" aria-haspopup="dialog">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>
+                </svg>
+              </button>
+            </div>
+            <div class="photo">
+              <img id="product-photo" alt="">
+            </div>
+            <div class="product-info" aria-live="polite" aria-atomic="true">
+              <div>
+                <strong id="product-name"></strong>
+                <span id="variant"></span>
+              </div>
+              <svg class="code" aria-hidden="true" viewBox="0 0 68 30" stroke="currentColor">
+                <path d="M1 0v30M6 0v30M17 0v30M25 0v30M31 0v30M36 0v30M43 0v30M50 0v30M67 0v30"/>
+                <path stroke-width="2.5" d="M11 0v30M21 0v30M28 0v30M39 0v30M47 0v30M54 0v30M64 0v30"/>
+                <path stroke-width="4" d="M4 0v30M14 0v30M33 0v30M59 0v30"/>
+              </svg>
+            </div>
+            <img src="/products/pacote.svg" id="parcel" alt="" hidden>
+          </div>
+          <div class="workspace">
+            <form id="form" data-max-bytes="@@max_bytes@@" data-limit="@@max_chars@@">
+              <div class="post">
+                <span>Cartão-resposta</span>
+                @@stamp@@
+              </div>
+              <h1 id="heading"></h1>
+              <fieldset>
+                <legend class="sr">Sua nota em estrelas, opcional</legend>
+                <div class="grade">
+                  <div class="stars">
+                    <label><input type="radio" name="rating" value="1" aria-label="1 estrela, péssima"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
+                    <label><input type="radio" name="rating" value="2" aria-label="2 estrelas, ruim"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
+                    <label><input type="radio" name="rating" value="3" aria-label="3 estrelas, regular"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
+                    <label><input type="radio" name="rating" value="4" aria-label="4 estrelas, boa"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
+                    <label><input type="radio" name="rating" value="5" aria-label="5 estrelas, excelente"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star"/></svg></label>
+                  </div>
+                  <span id="rating-name" aria-hidden="true"></span>
+                  <button id="unrate" type="button" aria-label="Retirar nota" title="Retirar a nota sem apagar o texto"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+                </div>
+              </fieldset>
+              <div class="field-head">
+                <label for="text">Seu comentário</label>
+                <button id="clear" type="button">Limpar</button>
+              </div>
+              <div class="editor">
+                <textarea id="text" rows="3" placeholder="O que funcionou bem? O que podia melhorar?"
+                  aria-describedby="guide count" aria-errormessage="error" required autocomplete="off"></textarea>
+                <div class="tools">
+                  <button type="button" id="smile" aria-expanded="false" aria-controls="reactions" aria-label="Inserir emoji" title="Inserir emoji">
+                    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="9.2"/><path d="M9 9.4v.5m6-.5v.5M8.5 14a4 4 0 0 0 7 0"/>
+                    </svg>
+                  </button>
+                  <div id="reactions" role="group" aria-label="Emojis" hidden>
+                    <button type="button" aria-label="Amei">😍</button>
+                    <button type="button" aria-label="Sorriso">😊</button>
+                    <button type="button" aria-label="Gostei">👍</button>
+                    <button type="button" aria-label="Indiferente">😐</button>
+                    <button type="button" aria-label="Triste">😢</button>
+                    <button type="button" aria-label="Irritado">😡</button>
+                  </div>
+                  <span id="count"></span>
+                </div>
+              </div>
+              <p id="error" role="alert" hidden></p>
+              <button id="submit" type="submit" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter"
+                title="Enviar com Ctrl + Enter ou ⌘ + Enter">
+                <span id="verb">Enviar avaliação</span>
+                <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+              </button>
+            </form>
+            <p id="announcement" role="status" class="sr" aria-atomic="true"></p>
+            @@receipt@@
+          </div>
+        </div>
+      </section>
+      @@examples@@
+    </main>
+
+    <footer class="shell">
+      <p id="guide">Nada será publicado.</p>
+      <a href="/exemplos" data-page id="show-sources">Dados e fontes</a>
+      <a class="repository" href="https://github.com/oyogi/crivo" rel="noreferrer">
+        GitHub
+        <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3.5 3H13v9.5"/></svg>
+      </a>
+    </footer>
+
+    <dialog id="about" aria-labelledby="about-title">
+      <form method="dialog"><button aria-label="Fechar explicação" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>
+      <h2 id="about-title">Como funciona</h2>
+      <ol>
+        <li><strong>Escolha uma compra.</strong> Os pedidos são fictícios. Para cada item, separamos um comentário real da B2W sobre aquele tipo de produto, com a nota original.</li>
+        <li><strong>Escreva sua opinião.</strong> Você pode editar o exemplo ou começar do zero. A nota é opcional. Use Ctrl + Enter ou ⌘ + Enter para enviar.</li>
+        <li><strong>Veja a análise da loja.</strong> Só o comentário entra no modelo. Quando faltam elementos para decidir se a avaliação é positiva ou negativa, o Crivo pede revisão.</li>
+      </ol>
+      <p>Os rascunhos ficam nesta aba até você recarregar ou fechar a página.</p>
+    </dialog>
+    <dialog id="lightbox" aria-label="Ilustração ampliada do produto">
+      <form method="dialog"><button aria-label="Fechar ilustração" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>
+      <img id="full-photo" alt="">
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 84" role="img" aria-label="Entregue">
+  <g transform="rotate(10 111 41)" stroke="currentColor" fill="none">
+    <circle cx="112" cy="42" r="38" stroke-width="2"/>
+    <circle cx="112" cy="42" r="34.8" stroke-width=".9"/>
+    <circle cx="112" cy="42" r="23" stroke-width="1"/>
+    <path id="arc" d="M85 42a27 27 0 1 1 54 0"/>
+    <path id="bottom" d="M81 42a31 31 0 0 0 62 0"/>
+    <g fill="currentColor" stroke="none" font-family="monospace" font-size="9.7" font-weight="bold" letter-spacing="2.1" text-anchor="middle">
+      <text><textPath href="#arc" startOffset="50%">ENTREGUE</textPath></text>
+      <text><textPath href="#bottom" startOffset="50%">CRIVO</textPath></text>
+      <circle cx="83" cy="45" r="1.8"/><circle cx="141" cy="45" r="1.8"/>
+    </g>
+    <path d="m100 43 8 8 16-18" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round">
+    <path id="line" d="M4 37C21 21 29 44 47 36S68 19 88 28"/>
+    <use href="#line" y="8"/>
+    <use href="#line" y="16"/>
+    <use href="#line" y="24"/>
+  </g>
+</svg>

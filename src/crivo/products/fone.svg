@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 360" fill="none">
+  <title>Fone Onda com arco acolchoado e duas conchas grandes</title>
+  <defs>
+    <pattern id="hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(32)">
+      <path d="M0 0v4" stroke="#202125" stroke-width="1.8"/>
+    </pattern>
+    <pattern id="mesh" patternUnits="userSpaceOnUse" width="5" height="5">
+      <path fill="#202125" d="M0 0h5v5H0z"/>
+      <circle cx="1" cy="1" r=".64" fill="#f8e5ba"/>
+      <circle cx="3.5" cy="3.5" r=".6" fill="#f8e5ba"/>
+    </pattern>
+    <pattern id="shade" patternUnits="userSpaceOnUse" width="3.8" height="3.8">
+      <circle cx="1.9" cy="1.9" r=".85" fill="#202125"/>
+    </pattern>
+  </defs>
+  <g stroke="#202125" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(12 220 177)">
+      <path d="M82 240Q35 51 188 23C286 3 362 83 365 178l-28 32-18-10Q328 69 210 52 80 61 106 235Z" fill="#fffbeb"/>
+      <path d="M87 189C79 74 172 37 229 52 149 16 55 96 77 205Z" fill="url(#hatch)" stroke="none"/>
+      <path d="M99 211C65 44 262 8 309 138c7 18 9 41 8 67l-12 1c0-25-3-44-10-62-40-103-191-88-183 60Z" fill="#202125"/>
+      <path d="M110 170c8-82 105-118 164-66" stroke="#fff9e2" stroke-width="1.4"/>
+      <path d="M73 154C66 57 150 1 230 18c70 13 127 81 128 153l-33 14C314 72 200 11 122 94q-23 26-23 66Z" fill="#202125"/>
+      <path fill="url(#mesh)" d="M76 153C71 52 168 1 241 24q82 24 101 145l-20 10C293 32 123 2 89 158Z"/>
+      <path d="M77 128C82 35 187-11 263 40M107 101C164 1 304 54 322 164" stroke="#fff9e2" stroke-width="1.6"/>
+      <path d="M97 67q88-84 174-24" stroke="#fff9e2" stroke-width="4"/>
+      <path d="M71 141q16-5 31 4l-1 22-28-2Z" fill="#fff9e2"/>
+      <path d="m77 145 1 13m5-12 1 14m5-13 1 14" stroke-width="1.2"/>
+      <path d="M81 167q-12 89 35 95l-2-23q-22-11-19-72Z" fill="#fffbeb"/>
+      <g transform="translate(131 268) rotate(-34) scale(.96)">
+        <path d="M18-78h-25c-70-4-72 144-9 152l29 3Z" fill="#fff9e2"/>
+        <path d="M-34-61Q-71-4-28 66" stroke-width="1.5"/>
+        <path d="M-50-14q0 45 34 66v21q-38-6-34-87Z" fill="url(#hatch)"/>
+        <path d="M-5-79c-71 2-62 154-4 155l31 2L24-79Z" fill="#202125"/>
+        <ellipse cx="18" rx="49" ry="79" fill="url(#mesh)"/>
+        <ellipse cx="21" rx="28" ry="52" fill="#202125"/>
+        <ellipse cx="24" rx="24" ry="47" stroke-width="2" stroke="url(#hatch)"/>
+        <path d="M33-65q16 11 19 45M-20-5q2 55 32 74M-35-28q-7 42 13 74" stroke="#fffae7" stroke-width="1.6"/>
+        <path d="M-8-59q-13 16-14 42" stroke="#fffae7" stroke-width="3"/>
+        <path d="M7-72l4 14m-10-9 2 12m-11 91-10 5m12 2-8 6m14 3-5 10" stroke-width="1.2" stroke="#fffae7"/>
+      </g>
+      <path d="M327 140q19-12 34-9l6 27q-18 2-35 11Z" fill="#fffae9"/>
+      <path d="M332 149q17-8 30-9m-28 14q16-9 29-9" stroke-width="1.5"/>
+      <path d="M338 168q-1 42-29 62l27 14q28-24 24-84Z" fill="#fffae7"/>
+      <path d="M350 166q3 31-18 66" stroke-width="6"/>
+      <path d="M342 171q-2 22-11 35" stroke-width="1.5"/>
+      <g transform="translate(289 244) rotate(19)">
+        <path d="M5-82c-16-3-37-5-47 0-52 24-45 136 0 158 16 9 39 10 58 8Z" fill="#202125"/>
+        <ellipse cx="-20" cy="-3" rx="55" ry="82" fill="url(#mesh)"/>
+        <path d="M-21-81C-84-73-80 61-22 76M-44-72q-27 15-30 59M-64 29q6 26 25 38" stroke="#fffbe9" stroke-width="1.5"/>
+        <path d="M-58-38q8-27 26-33M-60 26q3 14 9 21" stroke="#fffbe9" stroke-width="3"/>
+        <path d="M-55-53l12 4m-17 6 13 5m-21 10 14 2m-16 10 12 1m-12 7 7 1m-2 30 13-3m-8 15 11-3m0 17 14-8" stroke="#fffbe9" stroke-width="1.2"/>
+        <ellipse cx="5" rx="62" ry="84" fill="#fdf8e6"/>
+        <path d="M-31-68C-79-3-41 89 21 80L9 57Z" fill="url(#hatch)" stroke="none"/>
+        <ellipse cx="16" rx="56" ry="80" fill="#fff9e7"/>
+        <ellipse cx="19" rx="51" ry="74" fill="url(#shade)" stroke-width="1.7"/>
+        <path d="M18-72C-40-65-49 68 13 71 51 51 69-31 18-72Z" fill="#fffaea" stroke="none"/>
+        <path d="M-21 10Q-20 65 22 63" stroke-width="1.3"/>
+        <path d="M-29-56Q-25-65-11-72l8-4 5-17 22 1 3 33q-1 18-19 22-18 2-27-14Z" fill="#202125"/>
+        <path d="M1-69a11 11 0 1 0 22 2 11 11 0 1 0-22-2" fill="#fff9e7"/>
+        <path d="m7-65 9-8" stroke-width="2"/>
+        <g stroke-width="4">
+          <path d="M4 8v7m7-15v24m7-19v14m7-21v28m7-19v9"/>
+        </g>
+        <path d="M-22 62l5 4m6 4 7 3" stroke-width="4"/>
+      </g>
+    </g>
+    <g stroke-width="3.7"><path d="m44 147-18-8m16 23-27 3m31 12-13 9M382 120l18-20m-11 32 28-9m-26 24 17 3"/></g>
+  </g>
+</svg>

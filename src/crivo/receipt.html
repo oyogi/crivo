@@ -1,0 +1,65 @@
+<section id="result" class="result" aria-labelledby="decision" hidden>
+  <div class="slip-top">
+    <span class="store">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 12v9h16v-9M2 9l2-6h16l2 6M2 9a3.33 3.33 0 0 0 6.66 0 3.34 3.34 0 0 0 6.68 0A3.33 3.33 0 0 0 22 9M9 21v-5h6v5"/>
+      </svg>
+      Visão da loja
+    </span>
+    <button type="button" id="edit">
+      <svg class="icon" aria-hidden="true"><use href="#pencil"/></svg>
+      Editar avaliação
+    </button>
+  </div>
+  <div class="slip">
+    <div class="slip-id">
+      <span id="order-copy"></span>
+      <span class="barcode" aria-hidden="true"></span>
+    </div>
+    <p id="stars-copy" class="review-stars" role="img"></p>
+    <blockquote id="review-copy" dir="auto"></blockquote>
+    <button id="expand-copy" type="button" aria-expanded="false" aria-controls="review-copy" hidden>Ver comentário completo</button>
+    <div class="outcome">
+      <h1 id="decision" tabindex="-1"></h1>
+      <p id="reason"></p>
+      <p id="conflict" hidden></p>
+      <p id="case-note" hidden></p>
+      <div id="meter" hidden>
+        <div class="readings">
+          <span>Score <strong id="score"></strong></span>
+          <span>Limiar <strong id="threshold"></strong></span>
+        </div>
+        <div class="ruler" aria-hidden="true">
+          <div class="ticks"></div>
+          <i class="cut"></i>
+          <i class="needle"></i>
+        </div>
+        <div class="bounds" aria-hidden="true"><span>0,50</span><span>1,00</span></div>
+      </div>
+    </div>
+    <div id="evidence">
+      <h2>O que pesou na decisão</h2>
+      <p id="term-hint">Selecione um termo para destacá-lo no comentário.</p>
+      <table>
+        <caption class="sr">Termos com maior contribuição para o modelo</caption>
+        <thead>
+          <tr>
+            <th scope="col">Termo</th>
+            <th scope="col" class="direction"><span>Negativa</span><span>Positiva</span></th>
+            <th scope="col">Peso</th>
+          </tr>
+        </thead>
+        <tbody id="terms"></tbody>
+      </table>
+    </div>
+    <details id="analysis">
+      <summary>Como interpretar a análise</summary>
+      <div class="notes">
+        <p>O Crivo só lê o comentário. A nota e o produto ficam de fora. O <strong>score</strong> indica quanto o modelo prefere uma das classes. Varia de 0,50 a 1 e não foi calibrado como chance de acerto.</p>
+        <p>O <strong>limiar</strong> é o mínimo para classificar automaticamente. Sem termos conhecidos, o Crivo recomenda revisão e omite o score.</p>
+        <p>As barras comparam até cinco contribuições deste texto. Pesos negativos favorecem a classe negativa, positivos favorecem a positiva. O cálculo inclui todos os termos reconhecidos e um valor inicial.</p>
+      </div>
+    </details>
+  </div>
+  <button id="new-review" type="button">Escrever outra avaliação <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+</section>

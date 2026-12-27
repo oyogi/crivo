@@ -6,7 +6,20 @@ from pathlib import Path
 
 import pytest
 
-from crivo import artifacts, data
+from crivo import artifacts, data, train
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_release_is_verified_before_unpickling(tmp_path, monkeypatch, explicit):
+    monkeypatch.chdir(tmp_path)
+    release = artifacts.RELEASE_MODEL
+    release.parent.mkdir()
+    release.write_bytes(b"truncado")
+    monkeypatch.setattr(train.pickle, "loads", lambda _: pytest.fail("pickle aberto"))
+    path = release.resolve() if explicit else artifacts.default_model()
+    with pytest.raises(ValueError, match="não corresponde à release"):
+        train.load_bundle(path)
+    assert release.read_bytes() == b"truncado"
 
 
 def test_demo_download_is_verified_and_atomic(tmp_path, monkeypatch):
@@ -96,3 +109,11 @@ def test_temporario_exclusivo(
     assert sorted(p.name for p in tmp_path.iterdir()) == sorted(
         [sibling, filename, "outro"]
     )
+
+
+def test_existing_release_is_checked_and_preserved(tmp_path):
+    path = tmp_path / "release.pkl"
+    path.write_bytes(b"treino local")
+    with pytest.raises(ValueError, match="não corresponde"):
+        artifacts.ensure_model(path)
+    assert path.read_bytes() == b"treino local"

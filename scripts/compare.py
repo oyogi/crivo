@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+from crivo.artifacts import LOCAL_REPORTS, default_model
 from crivo.data import SOURCE_SHA256, partition, prepare, sha256
 from crivo.model import score_texts
 from crivo.train import load_bundle, write_json
@@ -72,9 +73,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--csv", type=Path, default=Path("data/B2W-Reviews01.csv"))
     parser.add_argument("--baseline", type=Path, required=True)
-    parser.add_argument("--model", type=Path, default=Path("artifacts/model.pkl"))
+    parser.add_argument("--model", type=Path)
     parser.add_argument(
-        "--output", type=Path, default=Path("reports/paired_comparison.json")
+        "--output", type=Path, default=LOCAL_REPORTS / "paired_comparison.json"
     )
     args = parser.parse_args()
+    args.model = args.model or default_model()
     write_json(args.output, compare(args.csv, args.baseline, args.model))

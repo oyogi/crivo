@@ -9,7 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
-from crivo.data import partition, prepare
+from crivo.artifacts import LOCAL_REPORTS, default_model
+from crivo.data import SOURCE_SHA256, partition, prepare, sha256
 from crivo.model import LABELS, explain, predict, score_texts
 from crivo.train import load_bundle
 
@@ -61,11 +62,14 @@ def measure(bundle, texts, repetitions=500, predictor=predict):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", type=Path, default=Path("artifacts/model.pkl"))
+    parser.add_argument("--model", type=Path)
     parser.add_argument("--csv", type=Path, default=Path("data/B2W-Reviews01.csv"))
-    parser.add_argument("--output", type=Path, default=Path("reports/benchmark.json"))
+    parser.add_argument("--output", type=Path, default=LOCAL_REPORTS / "benchmark.json")
     parser.add_argument("--engine", choices=["current", "legacy"], default="current")
     args = parser.parse_args()
+    if sha256(args.csv) != SOURCE_SHA256:
+        parser.error("o CSV não corresponde à versão documentada da B2W")
+    args.model = args.model or default_model()
     reviews, _ = prepare(args.csv)
     texts = [r.text for r in partition(reviews)["test"][:200]]
     result = measure(
@@ -76,6 +80,8 @@ if __name__ == "__main__":
     result.update(
         {
             "python": platform.python_version(),
+            "source_sha256": SOURCE_SHA256,
+            "model_sha256": sha256(args.model),
             "engine": args.engine,
             "cpu": cpu_name(),
             "openblas_threads": os.environ.get("OPENBLAS_NUM_THREADS", "default"),

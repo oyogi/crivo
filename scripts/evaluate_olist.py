@@ -6,11 +6,13 @@ import hashlib
 import json
 from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.request import urlopen
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 import numpy as np
 
+from crivo.artifacts import LOCAL_REPORTS, default_model
 from crivo.data import SOURCE_SHA256 as B2W_SHA256
 from crivo.data import normalize, sha256
 from crivo.model import policy_metrics, score_texts
@@ -28,22 +30,27 @@ def download(path: Path) -> Path:
             raise ValueError("o csv olist existente não confere com a versão usada")
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
-    archive = path.with_suffix(".download.zip")
-    temporary = path.with_suffix(".part")
-    try:
+    with TemporaryDirectory(dir=path.parent) as scratch:
+        archive = Path(scratch) / "olist.zip"
+        temporary = Path(scratch) / CSV_NAME
         with urlopen(SOURCE_URL, timeout=120) as response, archive.open("wb") as handle:
             while chunk := response.read(1024 * 1024):
                 handle.write(chunk)
-        with ZipFile(archive) as zipped:
-            with zipped.open(CSV_NAME) as source, temporary.open("wb") as destination:
+        try:
+            with (
+                ZipFile(archive) as zipped,
+                zipped.open(CSV_NAME) as source,
+                temporary.open("wb") as destination,
+            ):
                 while chunk := source.read(1024 * 1024):
                     destination.write(chunk)
+        except (BadZipFile, KeyError) as error:
+            raise ValueError(
+                f"o download da Olist precisa ser um ZIP com {CSV_NAME}"
+            ) from error
         if sha256(temporary) != SOURCE_SHA256:
             raise ValueError("o csv olist baixado não confere com a versão usada")
         temporary.replace(path)
-    finally:
-        archive.unlink(missing_ok=True)
-        temporary.unlink(missing_ok=True)
     return path
 
 
@@ -147,14 +154,15 @@ def main():
     )
     parser.add_argument("--csv", type=Path, default=Path("data") / CSV_NAME)
     parser.add_argument("--b2w", type=Path, default=Path("data/B2W-Reviews01.csv"))
-    parser.add_argument("--model", type=Path, default=Path("artifacts/model.pkl"))
+    parser.add_argument("--model", type=Path)
     parser.add_argument("--baseline", type=Path)
     parser.add_argument(
-        "--output", type=Path, default=Path("reports/external_olist.json")
+        "--output", type=Path, default=LOCAL_REPORTS / "external_olist.json"
     )
     parser.add_argument("--download", action="store_true")
     args = parser.parse_args()
     try:
+        args.model = args.model or default_model()
         if args.download:
             download(args.csv)
         report = run(args.csv, args.b2w, args.model, args.baseline)

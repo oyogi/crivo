@@ -6,7 +6,7 @@ import json
 import pytest
 
 from crivo.model import build_model
-from crivo.web import MAX_BODY_BYTES, make_handler
+from crivo.web import MAX_BODY_BYTES, make_handler, render_page
 
 
 class FakeSocket:
@@ -115,10 +115,44 @@ def test_unknown_routes_return_404(handler, method, path):
     assert status == 404
 
 
-def test_html_treats_model_terms_as_text(handler):
-    _, _, html = request(handler, "GET", "/")
-    assert b"innerHTML" not in html
-    assert b"name.textContent=term.termo" in html
+def test_routes_ignore_query_strings(handler):
+    assert request(handler, "GET", "/exemplos?ref=doc")[0] == 200
+    assert request(handler, "GET", "/products/fone.svg?v=1")[0] == 200
+    assert request(handler, "POST", "/predict?v=1", b'{"text":"produto"}')[0] == 200
+
+
+def test_excessive_json_nesting_returns_400(handler):
+    status, _, _ = request(handler, "POST", "/predict", b"[" * 6000 + b"]" * 6000)
+    assert status == 400
+
+
+def test_empty_vocabulary_omits_score(handler):
+    status, _, response = request(
+        handler, "POST", "/predict", json.dumps({"text": "😍😍😍"}).encode()
+    )
+    assert status == 200
+    result = json.loads(response)
+    assert result["motivo"] == "sem_vocabulario"
+    assert result["score"] is None
+    assert result["termos"] == []
+
+
+def test_packaged_scripts_and_fonts(handler):
+    from crivo.web import ASSETS
+
+    for url, mime in ASSETS.items():
+        status, headers, response = request(handler, "GET", url)
+        assert status == 200
+        assert mime.encode() in headers
+        assert b"script-src 'self'" in headers
+        assert b"unsafe-inline" not in headers
+        assert response
+        if url.endswith(".woff2"):
+            assert response.startswith(b"wOF2")
+        if url.endswith(".svg"):
+            from xml.etree import ElementTree
+
+            assert ElementTree.fromstring(response).tag.endswith("}svg")
 
 
 def test_body_limit_is_inclusive_and_length_allows_leading_zeroes(handler):
@@ -132,23 +166,49 @@ def test_body_limit_is_inclusive_and_length_allows_leading_zeroes(handler):
     assert status == 200
 
 
-def test_examples_are_on_their_own_page(handler):
-    _, _, response = request(handler, "GET", "/")
-    html = response.decode()
-    assert 'href="/exemplos"' in html
-    assert "16.988" not in html
-    assert "89,93%" not in html
-    assert "1,90%" not in html
-    assert "Jogo de panelas" not in html
-    status, _, response = request(handler, "GET", "/exemplos")
+@pytest.mark.parametrize("page", ["/", "/exemplos"])
+def test_views_include_sources_and_only_two_destinations(handler, page):
+    status, _, response = request(handler, "GET", page)
     assert status == 200
-    examples = response.decode()
-    assert "Linha 14" in examples
-    assert "Linha 79" in examples
-    assert "Linha 345" in examples
-    assert "Produto 29302228" in examples
-    assert "4639429ec698d7821fc99a0bc665fa213d9fcd5a/B2W-Reviews01.csv" in examples
-    assert "CC BY-NC-SA 4.0" in examples
+    html = response.decode()
+    assert f'data-view="{page}"' in html
+    assert html.count("data-view=") == 2
+    assert 'id="metrics"' not in html
+    assert 'href="/resultados"' not in html
+    assert "@@" not in html
+    for row, product in (
+        (14, 29302228),
+        (79, 27818579),
+        (345, 14738991),
+        (3502, 27564039),
+        (4875, 28609570),
+        (54628, 24630914),
+    ):
+        assert f"Registro {row} · Produto {product}" in html
+    assert "4639429ec698d7821fc99a0bc665fa213d9fcd5a/B2W-Reviews01.csv" in html
+    assert "CC BY-NC-SA 4.0" in html
+
+
+def test_page_keeps_notice_in_footer_only():
+    html = render_page()
+    before, footer = html.split("<footer")
+    assert "Simulação local" not in html
+    assert "Modelo local" not in html
+    assert "Nada será publicado." not in before
+    assert 'id="guide">Nada será publicado.</p>' in footer.split("</footer>")[0]
+    assert "Decisões da versão" not in html
+    assert "Modelo " not in footer.split("</footer>")[0]
+
+
+def test_legacy_link_returns_to_review(handler):
+    status, headers, _ = request(handler, "GET", "/resultados")
+    assert status == 302
+    assert b"Location: /\r\n" in headers
+
+
+@pytest.mark.parametrize("path", ["/results.js", "/results.json", "/reports.css"])
+def test_aggregate_results_are_not_served(handler, path):
+    assert request(handler, "GET", path)[0] == 404
 
 
 def test_shared_stylesheet_is_served(handler):

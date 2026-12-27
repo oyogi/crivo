@@ -17,12 +17,22 @@ A comparação troca também o modelo, como no uso das duas versões.
 
 ## Reproduzir
 
-Depois de baixar o corpus com `uv run crivo download`:
+Baixe o corpus e os dois modelos na raiz do repositório. O exemplo usa Linux
+e o [GitHub CLI](https://cli.github.com/). Confira o SHA-256 da versão anterior
+antes de carregar o arquivo.
 
 ```bash
+uv run --locked crivo download
+uv run --locked python scripts/export_demo.py
 gh release download v0.2.0 --repo oyogi/crivo --pattern model.pkl --output artifacts/baseline.pkl
-OPENBLAS_NUM_THREADS=1 uv run python scripts/benchmark.py --engine legacy --model artifacts/baseline.pkl --output artifacts/benchmark-legacy.json
-OPENBLAS_NUM_THREADS=1 uv run python scripts/benchmark.py --model artifacts/model.pkl --output artifacts/benchmark-current.json
+echo 'a2268c3a6846d6236ed3292a88aeaeca9ca60ecb24fe08f36a6de81aad87f56c  artifacts/baseline.pkl' | sha256sum -c -
+```
+
+Com a conferência concluída, meça os dois caminhos na mesma máquina.
+
+```bash
+OPENBLAS_NUM_THREADS=1 uv run --locked python scripts/benchmark.py --engine legacy --model artifacts/baseline.pkl --output artifacts/benchmark-legacy.json
+OPENBLAS_NUM_THREADS=1 uv run --locked python scripts/benchmark.py --model artifacts/release-0.3.0.pkl --output artifacts/benchmark-current.json
 ```
 
 Os tempos variam entre máquinas e execuções. A medição original da versão 0.3

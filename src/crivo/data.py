@@ -76,7 +76,7 @@ def prepare(path: Path) -> tuple[list[Review], dict]:
             raise ValueError("csv sem as colunas esperadas; o delimitador é vírgula")
         for number, row in enumerate(reader, 2):
             counts["raw_rows"] += 1
-            text = row["review_text"].strip()
+            text = (row["review_text"] or "").strip()
             key = normalize(text)
             if not key:
                 counts["empty_text"] += 1
@@ -86,7 +86,7 @@ def prepare(path: Path) -> tuple[list[Review], dict]:
             except (ValueError, TypeError):
                 counts["invalid_rating"] += 1
                 continue
-            product = row["product_id"].strip()
+            product = (row["product_id"] or "").strip()
             if rating not in range(1, 6) or not product:
                 counts["invalid_rating_or_product"] += 1
                 continue

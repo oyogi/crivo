@@ -1,12 +1,101 @@
-<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Exemplos · Crivo</title><link rel="stylesheet" href="/style.css"></head>
-<body><div class="shell"><header><a class="brand" href="/">crivo<span>avaliações em português</span></a><nav aria-label="Navegação"><a href="/" >Analisar</a><a href="/exemplos" aria-current="page">Exemplos</a></nav></header><main><h1>Avaliações da base</h1><p class="intro">Três textos do B2W-Reviews01.</p><div class="filters" role="group" aria-label="Filtrar por nota"><button type="button" class="filter" data-filter="all" aria-pressed="true">Todas</button><button type="button" class="filter" data-filter="5" aria-pressed="false">Nota 5</button><button type="button" class="filter" data-filter="3" aria-pressed="false">Nota 3</button><button type="button" class="filter" data-filter="1" aria-pressed="false">Nota 1</button></div><div class="samples">
-<article class="sample" data-rating="5"><div><blockquote>Jogo de panelas excelente material, entrega a tempo, design muito bom.</blockquote><div class="meta"><span>Nota 5 de 5</span><span>Linha 14</span><span>Produto 29302228</span></div></div><button class="use" data-example="0">Analisar texto</button></article>
-<article class="sample" data-rating="1"><div><blockquote>O produto é completamente diferente da descrição e da foto. Não recomendo.</blockquote><div class="meta"><span>Nota 1 de 5</span><span>Linha 79</span><span>Produto 27818579</span></div></div><button class="use" data-example="1">Analisar texto</button></article>
-<article class="sample" data-rating="3"><div><blockquote>O produto é bom, mas um dos espelhos veio quebrado</blockquote><div class="meta"><span>Nota 3 de 5</span><span>Linha 345</span><span>Produto 14738991</span></div></div><button class="use" data-example="2">Analisar texto</button></article></div>
-<p class="source"><a href="https://github.com/americanas-tech/b2w-reviews01/blob/4639429ec698d7821fc99a0bc665fa213d9fcd5a/B2W-Reviews01.csv">Consultar o CSV</a> · B2W Digital · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p></main><footer><span><a href="https://github.com/americanas-tech/b2w-reviews01">B2W-Reviews01</a> · Americanas, 2018</span><a href="https://github.com/oyogi/crivo">GitHub ↗</a></footer></div><script>for(const button of document.querySelectorAll('[data-example]'))button.addEventListener('click',()=>{const selected=button.closest('article').querySelector('blockquote').textContent;try{sessionStorage.setItem('crivo-example',selected);location.href='/';}catch{button.textContent='Abra o analisador e cole o texto';}});
-for(const filter of document.querySelectorAll('[data-filter]'))filter.addEventListener('click',()=>{
- for(const other of document.querySelectorAll('[data-filter]'))other.setAttribute('aria-pressed',String(other===filter));
- for(const sample of document.querySelectorAll('[data-rating]'))sample.hidden=filter.dataset.filter!=='all'&&sample.dataset.rating!==filter.dataset.filter;
-});
-</script></body></html>
+<section data-view="/exemplos" class="examples" aria-labelledby="example-title" hidden>
+  <h1 id="example-title">Avaliações de exemplo</h1>
+  <p class="lead">Escolha um comentário, veja a análise e experimente mudar a frase.</p>
+  <div class="filter" role="group" aria-label="Filtrar exemplos">
+    <button type="button" data-filter="all" aria-pressed="true">Todos</button>
+    <button type="button" data-filter="5" aria-pressed="false">Nota 5</button>
+    <button type="button" data-filter="3" aria-pressed="false">Nota 3</button>
+    <button type="button" data-filter="1" aria-pressed="false">Nota 1</button>
+    <button type="button" data-filter="extra" aria-pressed="false">Casos de teste</button>
+  </div>
+  <div id="samples">
+    <article id="fone" data-rating="3" data-order="2048" data-question="O que achou do fone?" data-variant="Bluetooth · Preto e creme">
+      <div>
+        <div class="review-title">
+          <h2>Fone sem fio Onda</h2>
+          <span class="review-stars" role="img"></span>
+        </div>
+        <blockquote>O som fica um pouco grave mas dá para entender.  A bateria dura menos que o informado.</blockquote>
+      </div>
+      <button type="button" data-use="fone" aria-label="Analisar fone sem fio Onda">Analisar</button>
+    </article>
+    <article id="tenis" data-rating="5" data-order="2036" data-question="O tênis calçou bem?" data-variant="Solado de borracha · Nº 38">
+      <div>
+        <div class="review-title">
+          <h2>Tênis Ritmo</h2>
+          <span class="review-stars" role="img"></span>
+        </div>
+        <blockquote>Adorei este tênis. Super confortável, bonito, combina com várias roupas. Gostei muito e recomendo.</blockquote>
+      </div>
+      <button type="button" data-use="tenis" aria-label="Analisar tênis Ritmo">Analisar</button>
+    </article>
+    <article id="mochila" data-rating="1" data-order="1987" data-question="A mochila protege bem?" data-variant="Lona · 18 litros">
+      <div>
+        <div class="review-title">
+          <h2>Mochila Serra</h2>
+          <span class="review-stars" role="img"></span>
+        </div>
+        <blockquote>Mochila com material fraco que fornece pouca proteção para o computador.</blockquote>
+      </div>
+      <button type="button" data-use="mochila" aria-label="Analisar mochila Serra">Analisar</button>
+    </article>
+    <article id="mista" data-order="1876" data-variant="Guarda-roupa com espelho" data-rating="3">
+      <div>
+        <div class="review-title">
+          <h2>Opinião mista</h2>
+          <span class="review-stars" role="img"></span>
+        </div>
+        <blockquote>O produto é bom, mas um dos espelhos veio quebrado</blockquote>
+      </div>
+      <button type="button" data-use="mista" aria-label="Analisar opinião mista">Analisar</button>
+    </article>
+    <article id="elogio" data-order="1643" data-variant="Jogo de panelas" data-rating="5">
+      <div>
+        <div class="review-title">
+          <h2>Elogio</h2>
+          <span class="review-stars" role="img"></span>
+        </div>
+        <blockquote>Jogo de panelas excelente material, entrega a tempo, design muito bom.</blockquote>
+      </div>
+      <button type="button" data-use="elogio" aria-label="Analisar elogio">Analisar</button>
+    </article>
+    <article id="critica" data-order="1592" data-variant="Cortina blackout" data-rating="1">
+      <div>
+        <div class="review-title">
+          <h2>Crítica</h2>
+          <span class="review-stars" role="img"></span>
+        </div>
+        <blockquote>O produto é completamente diferente da descrição e da foto. Não recomendo.</blockquote>
+      </div>
+      <button type="button" data-use="critica" aria-label="Analisar crítica">Analisar</button>
+    </article>
+    <article id="negacao" data-order="1438" data-variant="Caso de teste" data-rating="extra">
+      <div>
+        <h2>Negação</h2>
+        <blockquote>Não é ruim.</blockquote>
+        <p>Caso de teste · <span data-note>“Não é ruim” pode ser um elogio moderado. Mesmo com score alto, o modelo pode errar a negação.</span></p>
+      </div>
+      <button type="button" data-use="negacao" aria-label="Analisar negação">Analisar</button>
+    </article>
+    <article id="emojis" data-order="1210" data-variant="Caso de teste" data-rating="extra">
+      <div>
+        <h2>Só emojis</h2>
+        <blockquote>😍😍😍</blockquote>
+        <p>Caso de teste · O vocabulário do modelo só contém termos de texto.</p>
+      </div>
+      <button type="button" data-use="emojis" aria-label="Analisar emojis">Analisar</button>
+    </article>
+  </div>
+  <p class="source">Avaliações da <a href="https://github.com/americanas-tech/b2w-reviews01/blob/4639429ec698d7821fc99a0bc665fa213d9fcd5a/B2W-Reviews01.csv">B2W-Reviews01</a> de Real, Oshiro e Mafra / B2W Digital. Dados e modelo sob <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. As ilustrações, os pedidos e os dois casos de teste foram criados para a demonstração.</p>
+  <details id="sources">
+    <summary>Origem dos comentários</summary>
+    <ul>
+      <li>Fone sem fio Onda · Fora da classificação binária · Registro 54628 · Produto 24630914</li>
+      <li>Tênis Ritmo · Treino · Registro 3502 · Produto 27564039</li>
+      <li>Mochila Serra · Validação · Registro 4875 · Produto 28609570</li>
+      <li>Opinião mista · Fora da classificação binária · Registro 345 · Produto 14738991</li>
+      <li>Elogio · Treino · Registro 14 · Produto 29302228</li>
+      <li>Crítica · Validação · Registro 79 · Produto 27818579</li>
+    </ul>
+  </details>
+</section>

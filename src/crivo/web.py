@@ -4,12 +4,47 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 
-from .model import predict
+from .model import MAX_TEXT_CHARS, predict
 
 MAX_BODY_BYTES = 32 * 1024
+PAGES = ("/", "/exemplos")
+STYLES = ("style.css", "checkout.css", "receipt.css", "examples.css")
+SCRIPTS = ("receipt.js", "app.js")
+PRODUCTS = ("fone", "tenis", "mochila", "pacote")
+ASSETS = {
+    **{f"/{name}": "text/css; charset=utf-8" for name in STYLES},
+    **{f"/{name}": "text/javascript; charset=utf-8" for name in SCRIPTS},
+    **{f"/products/{name}.svg": "image/svg+xml" for name in PRODUCTS},
+    "/fonts/newsreader.woff2": "font/woff2",
+    "/fonts/public-sans.woff2": "font/woff2",
+    "/mark.svg": "image/svg+xml",
+}
+
+
+def render_page(*, inline_head: str | None = None) -> str:
+    def read(filename):
+        return files("crivo").joinpath(filename).read_text(encoding="utf-8")
+
+    head = inline_head
+    if head is None:
+        head = "\n    ".join(
+            [f'<link rel="stylesheet" href="/{name}">' for name in STYLES]
+            + [f'<script src="/{name}" defer></script>' for name in SCRIPTS]
+        )
+    return (
+        read("demo.html")
+        .replace("@@head@@", head)
+        .replace("@@max_bytes@@", str(MAX_BODY_BYTES))
+        .replace("@@max_chars@@", str(MAX_TEXT_CHARS))
+        .replace("@@wordmark@@", read("wordmark.svg"))
+        .replace("@@stamp@@", read("stamp.svg"))
+        .replace("@@examples@@", read("examples.html"))
+        .replace("@@receipt@@", read("receipt.html"))
+    )
 
 
 def make_handler(bundle: dict):
+    page = render_page().encode("utf-8")
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
@@ -25,7 +60,7 @@ def make_handler(bundle: dict):
             self.send_header(
                 "Content-Security-Policy",
                 "default-src 'self'; "
-                "script-src 'unsafe-inline'; style-src 'self'; "
+                "script-src 'self'; style-src 'self'; object-src 'none'; "
                 "base-uri 'none'; frame-ancestors 'none'",
             )
             self.end_headers()
@@ -41,21 +76,22 @@ def make_handler(bundle: dict):
             self.respond(status, body, "application/json; charset=utf-8")
 
         def do_GET(self):
-            routes = {
-                "/": ("demo.html", "text/html; charset=utf-8"),
-                "/exemplos": ("examples.html", "text/html; charset=utf-8"),
-                "/style.css": ("style.css", "text/css; charset=utf-8"),
-            }
-            if self.path not in routes:
+            path = self.path.partition("?")[0]
+            if path in PAGES:
+                self.respond(200, page, "text/html; charset=utf-8")
+            elif path == "/resultados":
+                self.send_response(302)
+                self.send_header("Location", "/")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            elif path in ASSETS:
+                asset = files("crivo").joinpath(path[1:])
+                self.respond(200, asset.read_bytes(), ASSETS[path])
+            else:
                 self.json_response(404, {"erro": "rota não encontrada"})
-                return
-            filename, content_type = routes[self.path]
-            self.respond(
-                200, files("crivo").joinpath(filename).read_bytes(), content_type
-            )
 
         def do_POST(self):
-            if self.path != "/predict":
+            if self.path.partition("?")[0] != "/predict":
                 self.json_response(404, {"erro": "rota não encontrada"})
                 return
             lengths = self.headers.get_all("Content-Length", [])
@@ -86,7 +122,12 @@ def make_handler(bundle: dict):
                         "envie um objeto json com o campo text em formato de texto"
                     )
                 result = predict(bundle, payload["text"])
-            except (TimeoutError, ValueError, UnicodeError) as error:
+            except (RecursionError, json.JSONDecodeError, UnicodeError):
+                self.json_response(
+                    400, {"erro": "envie um objeto json válido em utf-8"}
+                )
+                return
+            except (TimeoutError, ValueError) as error:
                 self.json_response(400, {"erro": str(error)})
                 return
             self.json_response(200, result)

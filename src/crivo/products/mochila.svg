@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 360" fill="none">
+  <title>Mochila Serra de lona com bolso frontal e alça reforçada</title>
+  <defs>
+    <pattern id="canvas" patternUnits="userSpaceOnUse" width="5" height="5">
+      <circle cx="2" cy="2" r=".86" fill="#202125"/>
+    </pattern>
+    <pattern id="rib" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(35)">
+      <path d="M0 0v4" stroke-width="2" stroke="#202125"/>
+    </pattern>
+  </defs>
+  <g stroke="#202125" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" transform="rotate(6 210 176)">
+    <path d="M283 59c89-42 142 62 62 181l-18 42-20-9C388 141 371 61 305 92Z" fill="#202125"/>
+    <path d="M326 62c69 18 45 112 13 172" stroke="#fff9e7" stroke-dasharray="5 5" stroke-width="2"/>
+    <path d="M203 57c-3-56 46-70 57 1l-14 4q-16-68-29 0Z" fill="#fff9e7"/>
+    <path d="M209 55c-2-44 32-61 45 2" stroke-width="3.5"/>
+    <path d="M95 300c-17-33-14-137-7-178 9-60 61-92 145-78 60 9 87 35 98 78l18 157c1 25-27 38-55 48Z" fill="#fff9e7"/>
+    <path d="M218 44c118 12 109 54 126 132l13 105c-6 22-18 37-73 52l-50-143Z" fill="url(#canvas)"/>
+    <path d="M300 79q27 87 24 135l-35 57 3-136Z" fill="url(#rib)"/>
+    <path d="M95 113Q128 3 238 67c52 33 51 107 62 173l5 76-12 16q-82 12-193-7c-19-15-14-34-18-75Z" fill="#fff9e7"/>
+    <path d="M96 151c-2-83 52-106 106-93Q284 70 288 253M93 168l-2 65" stroke-width="2" stroke-dasharray="4 4"/>
+    <path d="M168 44q82-11 112 56c19 36 21 85 24 132l-9 4C285 108 261 37 168 49Z" fill="#202125"/>
+    <path d="M264 80q36 52 36 136" stroke-dasharray="1 4" stroke="#fff9e7" stroke-width="2"/>
+    <path d="m272 109 13-4 1 15-6 3Z" fill="#fff9e7"/>
+    <path d="m284 122 12 29-13 2-2-30" fill="#f8f4e3" stroke-width="2.3"/>
+    <path d="M299 222q33-6 51-15l11 69q4 34-57 43Z" fill="#fff9e7"/>
+    <path d="M304 238q35-5 48-19m-36 37 13 35m21-46-7 35" stroke-width="2"/>
+    <path d="M308 280q19 24 50-6l-3 24-50 24Z" fill="url(#rib)"/>
+    <path d="M104 113q-9 49-4 72l18 25 130-7q-21-34-42-44-85 22-102-46Z" fill="url(#canvas)" stroke="none"/>
+    <path d="M98 202c17-22 101-25 149-16 35 8 37 32 35 109l-10 12-153-4Z" fill="#202125"/>
+    <path d="M92 218q-7-29 39-30l96-1c31 1 40 18 42 44l-3 63q-6 18-133 7l-36-8Z" fill="#fff9e7"/>
+    <path d="M92 211q69 7 174-1v17q-83 6-174 0Z" fill="#202125"/>
+    <path d="M115 219q53 2 142-2" stroke="#fff9e7" stroke-dasharray="1 4" stroke-width="2.3"/>
+    <path d="M107 220v31" stroke-width="8"/>
+    <path d="M109 243v4" stroke="#fff9e7" stroke-width="2"/>
+    <path d="m243 247 10 31q-5 21-123 9l29-6q67 6 84-34Z" fill="url(#canvas)" stroke="none"/>
+    <path d="M129 198q79-5 128 3m-159 44 6 36q76 20 150 7" stroke-dasharray="4 4" stroke-width="1.5"/>
+    <path d="M87 289q85 28 219 10l-3 29q-65 25-198 2Z" fill="#202125"/>
+    <path d="M99 308q36 21 185 11" stroke-width="1.7" stroke="#fff9e7" stroke-dasharray="5 4"/>
+    <path d="m173 104 29 27-24 28-31-27Z" fill="#202125"/>
+    <path d="m169 125 1 13m11-14 1 13" stroke="#fff9e7" stroke-width="4.5"/>
+    <path d="M61 287q-23 18-27 29m36-18-10 30M44 278l-22 10" stroke-width="4"/>
+  </g>
+</svg>

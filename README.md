@@ -1,74 +1,70 @@
 # Crivo
 
-Classifica avaliações em português como **positiva** ou **negativa**, com
-opção de **revisão**. Roda em CPU, sem serviço externo.
+**[Testar o modelo →](https://oyogi.github.io/crivo/)** · [Ver exemplos](https://oyogi.github.io/crivo/#/exemplos)
 
-![Crivo](docs/images/crivo-desktop.jpg)
+O Crivo classifica avaliações de compra em português como positivas ou negativas
+e recomenda revisão humana quando há dúvida.
 
-## Rodar
+No teste da B2W, **10,15% das avaliações** foram para revisão. Nesse grupo
+estavam **536 dos 797 erros** que o modelo cometeria se classificasse tudo.
 
-Python 3.12+ e uv.
+Envie a avaliação do fone e selecione uma expressão no recibo para ver o trecho
+que influenciou a decisão. A análise roda no navegador e o texto fica na aba.
+
+[![Testar o Crivo. O recibo do fone mostra o score de 0,5078, recomenda revisão e destaca a expressão “mas dá”.](docs/images/crivo-recibo.jpg)](https://oyogi.github.io/crivo/)
+
+## Resultados
+
+| Modelo do site | [B2W](reports/metrics.json) | [Olist](reports/external_olist.json) |
+|---|---:|---:|
+| Total | 16.988 | 30.211 |
+| Para revisão | 1.724 | 4.683 |
+| Sem revisão | 15.264 (89,85%) | 25.528 (84,50%) |
+| Erros nas decisões sem revisão | 261 (1,71%) | 991 (3,88%) |
+| Macro-F1 ao classificar tudo | 0,9432 | 0,9097 |
+
+O [limiar de 0,81](docs/decisoes.md#revisão) foi escolhido na validação da B2W.
+Na avaliação externa com dados da Olist, o erro ultrapassou a meta de 2%,
+mesmo com uma parcela menor de decisões automáticas. Antes de usar o Crivo em
+outra loja, seria preciso validar o limiar com dados dela.
+
+O erro mede a divergência entre a classificação e a nota do comprador.
+O estudo não mediu o acerto dos revisores.
+
+## Como o modelo funciona
+
+Só o texto entra no classificador. No treino, as notas definem os rótulos.
+Uma ou duas estrelas indicam avaliação negativa e quatro ou cinco, positiva.
+Avaliações de três estrelas ficam de fora.
+
+A [divisão por produto](src/crivo/data.py) mantém os itens do teste fora do treino.
+Das [seis configurações](reports/comparison.json), a regressão logística com
+TF-IDF de uma a três palavras obteve o maior macro-F1 na validação. Prever
+sempre a classe majoritária daria 0,4144 no teste da B2W.
+
+Um dos [exemplos](https://oyogi.github.io/crivo/#/exemplos) mostra como o
+[classificador](src/crivo/model.py) pode [errar uma negação](docs/erros.md).
+Ele interpreta “Não é ruim.” como uma crítica, com score de 0,9998.
+O score não é uma probabilidade calibrada de acerto.
+
+## Executar localmente
+
+O projeto usa Python 3.12+ e [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/oyogi/crivo.git
 cd crivo
-uv sync --locked
-uv run crivo demo
+uv run --locked crivo demo
 ```
 
-A demo usa o modelo publicado. Se o repositório for privado, usa a autenticação do `gh`.
+Abra [127.0.0.1:8000](http://127.0.0.1:8000). Na primeira execução, o comando
+baixa o modelo do site e confere o SHA-256. Para rodar os testes, use
+`uv run --locked pytest -q`.
 
-<details>
-<summary>Reproduzir o treino</summary>
+O treino atual desempata termos por ordem alfabética. Essa mudança explica a
+[pequena diferença em relação ao modelo publicado](docs/verificacao.md#treino-local-com-desempate-lexical).
 
-```bash
-uv run crivo download
-uv run crivo train
-```
+[Comandos e treino](docs/modelo.md) · [Protocolo de avaliação](docs/decisoes.md) · [Desempenho em CPU](docs/desempenho.md)
 
-</details>
-
-Abra `http://127.0.0.1:8000`. Exemplos em `/exemplos`.
-Testes: `uv run pytest -q`.
-[Modelo treinado](https://github.com/oyogi/crivo/releases/tag/v0.3.0).
-
-## Resultados
-
-Mesmo teste com 16.988 avaliações, de produtos separados do treino.
-O baseline de classe majoritária tem macro-F1 de 0,4144.
-
-| Medida | 0.2 | 0.3 |
-|---|---:|---:|
-| Macro-F1 | 0,9409 | **0,9432** |
-| Acurácia | 95,12% | **95,31%** |
-| Erros classificando tudo | 829 | **797** |
-| Textos aceitos sem revisão | 89,93% | 89,85% |
-| Erro entre os aceitos | 1,90% | **1,71%** |
-
-Na avaliação externa com **30.211 comentários da Olist**, a acurácia passou
-de 91,72% para 91,89%. O modelo aceita 84,50% dos textos, com erro de 3,88%
-entre os aceitos. Esses comentários não entraram no treino ou na escolha do limiar.
-
-A conferência do benchmark mediu **11,62 ms na inferência anterior e 0,35 ms
-na atual**, na mesma máquina, sem HTTP. [Ambiente e reprodução](docs/desempenho.md).
-
-[Comparação dos modelos](reports/comparison.json) · [Avaliação externa](reports/external_olist.json)
-· [Benchmark](reports/benchmark_recheck.json) · [Análise de erros](docs/erros.md)
-
-## Decisões
-
-- **TF-IDF + regressão logística:** treino rápido e pesos inspecionáveis.
-- **Trigramas:** venceram seis configurações na validação. Só aumentar o
-  vocabulário ou adicionar caracteres não ajudou.
-- **Divisão por produto:** treino e teste usam produtos diferentes.
-- **Limiar de revisão:** reduz erros automáticos, mantendo a cobertura visível.
-
-As notas definem as classes: 1 e 2 são negativas; 4 e 5, positivas.
-Três estrelas fica fora do treino. A avaliação é exploratória.
-
-[Protocolo](docs/decisoes.md) · [Métricas](reports/metrics.json)
-· [UML](docs/architecture.svg) · [diagrams.uml](docs/diagrams.uml)
-
-Dados: [B2W-Reviews01](https://github.com/americanas-tech/b2w-reviews01), de
-Real, Oshiro e Mafra / B2W Digital, e [Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce).
-Ambos CC BY-NC-SA 4.0. Código MIT.
+[Código MIT](LICENSE). [Dados, modelos e relatórios](docs/dados.md) sob CC BY-NC-SA 4.0,
+com dados da B2W Digital e da Olist. [Créditos da interface](docs/fontes.md).

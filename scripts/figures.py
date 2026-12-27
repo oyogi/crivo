@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 root = Path(__file__).resolve().parents[1]
 metrics = json.loads((root / "reports/metrics.json").read_text())
 with (root / "reports/risk_coverage.csv").open() as source:
-    curve = list(csv.DictReader(source))
+    curve = [row for row in csv.DictReader(source) if row["error_rate"]]
 plt.rcParams.update(
     {"font.size": 10, "axes.spines.top": False, "axes.spines.right": False}
 )
@@ -23,14 +23,17 @@ ax.plot(
     color="#164d80",
 )
 p = metrics["test"]["policy"]
-ax.scatter([p["coverage"] * 100], [p["error_rate"] * 100], color="#222222", zorder=3)
-ax.annotate(
-    "limiar escolhido na validação: 0,81",
-    (p["coverage"] * 100, p["error_rate"] * 100),
-    xytext=(-215, 20),
-    textcoords="offset points",
-    arrowprops={"arrowstyle": "->", "color": "#555"},
-)
+if p["error_rate"] is not None:
+    threshold = f"{p['threshold']:.2f}".replace(".", ",")
+    point = p["coverage"] * 100, p["error_rate"] * 100
+    ax.scatter(*point, color="#222222", zorder=3)
+    ax.annotate(
+        f"limiar escolhido na validação: {threshold}",
+        point,
+        xytext=(-215, 20),
+        textcoords="offset points",
+        arrowprops={"arrowstyle": "->", "color": "#555"},
+    )
 ax.set(
     xlabel="Textos aceitos automaticamente (%)",
     ylabel="Erro entre os aceitos (%)",
@@ -53,6 +56,7 @@ for y, row in enumerate(m):
             color="white" if value > 6000 else "black",
             fontsize=14,
         )
+size = f"{sum(map(sum, m)):,}".replace(",", ".")
 ax.set(
     xticks=[0, 1],
     yticks=[0, 1],
@@ -60,6 +64,6 @@ ax.set(
     yticklabels=["Negativa", "Positiva"],
     xlabel="Predição",
     ylabel="Rótulo pelas estrelas",
-    title="Classificando todo o teste · 16.988 textos",
+    title=f"Classificando todo o teste · {size} textos",
 )
 fig.savefig(root / "docs/images/confusao.png", dpi=160)

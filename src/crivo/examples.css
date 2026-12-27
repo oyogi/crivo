@@ -1,0 +1,141 @@
+.examples {
+  padding: 3rem 0;
+}
+.lead {
+  color: var(--muted);
+  font-size: 1.09rem;
+  max-width: 66ch;
+  margin-top: 0.8rem;
+  line-height: 1.58;
+}
+.filter {
+  display: flex;
+  align-items: center;
+  margin-top: 1.55rem;
+  gap: 0.27rem 1.7rem;
+  flex-wrap: wrap;
+}
+.filter button {
+  font-size: 0.93rem;
+  min-height: 44px;
+  font-weight: 540;
+  color: var(--muted);
+}
+.filter button[aria-pressed="true"] {
+  color: var(--link);
+  font-weight: 680;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+#samples {
+  margin-top: 1rem;
+}
+.examples article {
+  border-top: 1px solid var(--line);
+  padding: 1.5rem 0;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  gap: 1.35rem;
+}
+.examples img {
+  width: 100%;
+  padding: 0.35rem;
+  aspect-ratio: 1;
+  background: var(--produto);
+  border-radius: 3px;
+}
+.examples h2 {
+  font-size: 1rem;
+  font-weight: 665;
+  letter-spacing: -0.02em;
+}
+.review-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.8rem;
+}
+.review-title .review-stars {
+  font-size: 1rem;
+  line-height: 1.2;
+}
+.examples article p,
+.source,
+#sources ul {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.examples blockquote {
+  margin: 0.46rem 0;
+  font: 520 1.34rem/1.24 var(--serif);
+}
+.examples article button {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  padding: 0.58rem 1.12rem;
+  border-radius: 0.35rem;
+  color: var(--link);
+  font-size: 0.91rem;
+  font-weight: 640;
+}
+.examples article button:hover {
+  background: var(--link);
+  color: white;
+  border-color: var(--link);
+}
+.source {
+  border-top: 1px solid var(--line);
+  padding-top: 1.3rem;
+}
+#sources ul {
+  line-height: 1.8;
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+@container (max-width:52rem) {
+  .examples {
+    padding: 1.7rem 0;
+  }
+  .examples h1 {
+    font-size: 2.25rem;
+  }
+  .lead {
+    font-size: 1rem;
+  }
+  .filter {
+    gap: 0.1rem 1rem;
+    margin-top: 1rem;
+  }
+  .filter button {
+    font-size: 0.86rem;
+  }
+  .examples article {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    align-items: start;
+    gap: 0.65rem 0.9rem;
+  }
+  .examples article button {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .examples blockquote {
+    font-size: 1.15rem;
+  }
+}
+@container (max-width:19rem) {
+  .examples h1 {
+    font-size: 1.38rem;
+  }
+  .examples article {
+    display: block;
+  }
+  .examples img {
+    width: 4.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .examples article button {
+    margin-top: 0.6rem;
+  }
+}
