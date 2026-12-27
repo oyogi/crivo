@@ -222,3 +222,20 @@ def test_invalid_bundle_values(tmp_path, fitted_model, change):
     path.write_bytes(pickle.dumps(bundle))
     with pytest.raises(ValueError, match="modelo incompleto ou inválido"):
         load_bundle(path)
+
+
+@pytest.mark.parametrize("fitted", [False, True])
+def test_bundle_rejects_incompatible_vectorizer(tmp_path, fitted_model, fitted):
+    vectorizer = build_model(min_df=1)["tfidf"]
+    if fitted:
+        vectorizer.fit(["outro vocabulário"])
+    fitted_model.set_params(tfidf=vectorizer)
+    bundle = {
+        "model": fitted_model,
+        "threshold": 0.81,
+        "sklearn_version": sklearn.__version__,
+    }
+    path = tmp_path / "model.pkl"
+    path.write_bytes(pickle.dumps(bundle))
+    with pytest.raises(ValueError, match="modelo incompleto ou inválido"):
+        load_bundle(path)

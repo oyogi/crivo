@@ -16,6 +16,7 @@ from sklearn.dummy import DummyClassifier
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, recall_score
 from sklearn.pipeline import Pipeline
 
+from .artifacts import model_bytes
 from .data import SOURCE_REVISION, SOURCE_SHA256, partition, prepare, sha256
 from .model import (
     DEFAULT_TARGET_ERROR,
@@ -283,17 +284,17 @@ def load_bundle(path: Path) -> dict:
         f"modelo incompleto ou inválido em {path}. "
         "Confira o arquivo ou use um novo caminho para a demo."
     )
-    with path.open("rb") as handle:
-        try:
-            bundle = pickle.load(handle)
-        except (
-            EOFError,
-            pickle.UnpicklingError,
-            ValueError,
-            ImportError,
-            AttributeError,
-        ) as error:
-            raise ValueError(mensagem) from error
+    data = model_bytes(path)
+    try:
+        bundle = pickle.loads(data)
+    except (
+        EOFError,
+        pickle.UnpicklingError,
+        ValueError,
+        ImportError,
+        AttributeError,
+    ) as error:
+        raise ValueError(mensagem) from error
     required = {"model", "threshold", "sklearn_version"}
     if not isinstance(bundle, dict) or not required.issubset(bundle):
         raise ValueError(mensagem)
@@ -319,4 +320,9 @@ def load_bundle(path: Path) -> dict:
         or not np.array_equal(getattr(classifier, "classes_", None), [0, 1])
     ):
         raise ValueError(mensagem)
+    try:
+        classifier.predict_proba(features.transform([""]))
+    except (AttributeError, TypeError, ValueError) as error:
+        raise ValueError(mensagem) from error
+    bundle.pop("feature_names", None)
     return bundle

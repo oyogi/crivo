@@ -6,8 +6,9 @@ import hashlib
 import json
 from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.request import urlopen
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 import numpy as np
 
@@ -29,22 +30,27 @@ def download(path: Path) -> Path:
             raise ValueError("o csv olist existente não confere com a versão usada")
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
-    archive = path.with_suffix(".download.zip")
-    temporary = path.with_suffix(".part")
-    try:
+    with TemporaryDirectory(dir=path.parent) as scratch:
+        archive = Path(scratch) / "olist.zip"
+        temporary = Path(scratch) / CSV_NAME
         with urlopen(SOURCE_URL, timeout=120) as response, archive.open("wb") as handle:
             while chunk := response.read(1024 * 1024):
                 handle.write(chunk)
-        with ZipFile(archive) as zipped:
-            with zipped.open(CSV_NAME) as source, temporary.open("wb") as destination:
+        try:
+            with (
+                ZipFile(archive) as zipped,
+                zipped.open(CSV_NAME) as source,
+                temporary.open("wb") as destination,
+            ):
                 while chunk := source.read(1024 * 1024):
                     destination.write(chunk)
+        except (BadZipFile, KeyError) as error:
+            raise ValueError(
+                f"o download da Olist precisa ser um ZIP com {CSV_NAME}"
+            ) from error
         if sha256(temporary) != SOURCE_SHA256:
             raise ValueError("o csv olist baixado não confere com a versão usada")
         temporary.replace(path)
-    finally:
-        archive.unlink(missing_ok=True)
-        temporary.unlink(missing_ok=True)
     return path
 
 

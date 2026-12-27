@@ -8,6 +8,15 @@ import pytest
 from crivo import __main__ as cli
 
 
+def test_missing_model_suggests_how_to_get_it(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["crivo", "predict", "produto"])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 1
+    assert "crivo demo" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("content", ["null", "[]", '"texto"', "{}", '{"text": 42}'])
 def test_monitor_rejects_invalid_jsonl_schema(tmp_path, monkeypatch, capsys, content):
     path = tmp_path / "lote.jsonl"

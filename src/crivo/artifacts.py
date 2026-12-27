@@ -1,5 +1,6 @@
 """obtém o modelo publicado quando a demo ainda não tem artefato local."""
 
+import hashlib
 import shutil
 import subprocess
 from pathlib import Path
@@ -21,7 +22,22 @@ def default_model() -> Path:
     """prioriza o treino local e permite usar a release logo após a demo."""
     if LOCAL_MODEL.exists() or not RELEASE_MODEL.exists():
         return LOCAL_MODEL
-    return ensure_model(RELEASE_MODEL)
+    return RELEASE_MODEL
+
+
+def model_bytes(path: Path) -> bytes:
+    """confere os mesmos bytes que serão entregues ao pickle, inclusive com --model."""
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError as error:
+        raise ValueError(
+            f"modelo ausente em {path}. Rode 'crivo demo' para baixar a versão "
+            "publicada ou indique um treino local com --model."
+        ) from error
+    if RELEASE_MODEL.name in (path.name, path.resolve().name):
+        if hashlib.sha256(data).hexdigest() != MODEL_SHA256:
+            raise ValueError(f"{path} não corresponde à release {VERSION}")
+    return data
 
 
 def ensure_model(path: Path) -> Path:

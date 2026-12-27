@@ -1,8 +1,11 @@
 """fixtures pequenas para checar limpeza externa sem acesso à rede."""
 
 import csv
+import hashlib
 import importlib.util
+import io
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 
@@ -11,6 +14,45 @@ spec = importlib.util.spec_from_file_location(
 )
 external = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(external)
+
+
+def archive(name, content):
+    buffer = io.BytesIO()
+    with ZipFile(buffer, "w") as zipped:
+        zipped.writestr(name, content)
+    return buffer.getvalue()
+
+
+@pytest.mark.parametrize(
+    "response, message",
+    [
+        (b"incompleto", "ZIP"),
+        (archive("outra.csv", b""), "ZIP"),
+        (archive(external.CSV_NAME, b"truncado"), "não confere"),
+        (archive(external.CSV_NAME, b"corpus"), None),
+    ],
+)
+def test_olist_download_preserves_existing_files(
+    tmp_path, monkeypatch, response, message
+):
+    path = tmp_path / "olist.csv"
+    siblings = {path.with_suffix(ext) for ext in [".download.zip", ".part"]}
+    for sibling in siblings:
+        sibling.write_bytes(b"preservar")
+    monkeypatch.setattr(
+        external, "SOURCE_SHA256", hashlib.sha256(b"corpus").hexdigest()
+    )
+    monkeypatch.setattr(
+        external, "urlopen", lambda *args, **kwargs: io.BytesIO(response)
+    )
+    if message:
+        with pytest.raises(ValueError, match=message):
+            external.download(path)
+        assert set(tmp_path.iterdir()) == siblings
+    else:
+        assert external.download(path).read_bytes() == b"corpus"
+        assert set(tmp_path.iterdir()) == siblings | {path}
+    assert all(sibling.read_bytes() == b"preservar" for sibling in siblings)
 
 
 def write_csv(path, columns, rows):
