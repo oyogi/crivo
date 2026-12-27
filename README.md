@@ -1,19 +1,32 @@
+<div align="center">
+
 # Crivo
 
-**[Testar o modelo →](https://oyogi.github.io/crivo/)** · [Ver exemplos](https://oyogi.github.io/crivo/#/exemplos)
+**Análise de sentimentos em português com indicação de revisão humana.**
 
-O Crivo classifica avaliações de compra em português como positivas ou negativas
-e recomenda revisão humana quando há dúvida.
+![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776ab?logo=python&logoColor=white)
+[![Versão](https://img.shields.io/github/v/release/oyogi/crivo?color=1a5fb4&label=vers%C3%A3o)](https://github.com/oyogi/crivo/releases/latest)
+[![Checagens](https://github.com/oyogi/crivo/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/oyogi/crivo/actions/workflows/checks.yml)
 
-No teste da B2W, **10,15% das avaliações** foram para revisão. Nesse grupo
-estavam **536 dos 797 erros** que o modelo cometeria se classificasse tudo.
+[**Testar no navegador**](https://oyogi.github.io/crivo/) · [Exemplos](https://oyogi.github.io/crivo/#/exemplos) · [Resultados](#resultados) · [Rodar localmente](#executar-localmente)
 
-Envie a avaliação do fone e selecione uma expressão no recibo para ver o trecho
-que influenciou a decisão. A análise roda no navegador e o texto fica na aba.
+</div>
+
+O Crivo lê avaliações de compra e classifica o texto como positivo ou negativo.
+Se o score ficar abaixo do limiar, o Crivo recomenda que uma pessoa leia o texto.
+
+Na [demonstração](https://oyogi.github.io/crivo/), envie o comentário do fone.
+O recibo indica **revisão**. Selecione um termo do gráfico para ver onde ele
+aparece no comentário. A análise roda no navegador e o texto fica na aba.
 
 [![Testar o Crivo. O recibo do fone mostra o score de 0,5078, recomenda revisão e destaca a expressão “mas dá”.](docs/images/crivo-recibo.jpg)](https://oyogi.github.io/crivo/)
 
 ## Resultados
+
+No teste da B2W, **1.724 das 16.988 avaliações** foram para revisão (10,15%).
+Nesse grupo estavam **536 dos 797 erros** que o modelo cometeria se classificasse
+tudo. A [curva de cobertura e erro](reports/risk_coverage.csv) mostra como o volume
+de revisão muda com o limiar escolhido.
 
 | Modelo do site | [B2W](reports/metrics.json) | [Olist](reports/external_olist.json) |
 |---|---:|---:|
@@ -64,7 +77,22 @@ baixa o modelo do site e confere o SHA-256. Para rodar os testes, use
 O treino atual desempata termos por ordem alfabética. Essa mudança explica a
 [pequena diferença em relação ao modelo publicado](docs/verificacao.md#treino-local-com-desempate-lexical).
 
+Para testar em lote, encerre a demonstração com <kbd>Ctrl</kbd> + <kbd>C</kbd>
+e use as três [avaliações de exemplo](examples/lote.jsonl) com o modelo baixado.
+
+```bash
+uv run --locked crivo monitor examples/lote.jsonl --model artifacts/release-0.3.0.pkl
+```
+
+Com o modelo 0.3.0, uma das três avaliações segue para revisão.
+O [monitor](docs/modelo.md#linha-de-comando) compara a frequência de revisão,
+de textos curtos e de textos sem termos conhecidos com as taxas de referência.
+
 [Comandos e treino](docs/modelo.md) · [Protocolo de avaliação](docs/decisoes.md) · [Desempenho em CPU](docs/desempenho.md)
+
+## Licenças e contribuições
 
 [Código MIT](LICENSE). [Dados, modelos e relatórios](docs/dados.md) sob CC BY-NC-SA 4.0,
 com dados da B2W Digital e da Olist. [Créditos da interface](docs/fontes.md).
+
+[Relatório do teste](reports/resultado.md) · [Como contribuir](CONTRIBUTING.md) · [Relatar um problema](https://github.com/oyogi/crivo/issues/new?template=bug.yml) · [Segurança](SECURITY.md)
