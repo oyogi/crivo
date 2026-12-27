@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 import sklearn
 
+from crivo import model
 from crivo.model import (
     batch_signals,
     build_model,
@@ -84,6 +85,8 @@ def test_impossible_target_or_insufficient_sample_falls_back_to_review():
         assert selected["accepted"] == 0
         assert selected["coverage"] == 0
         assert selected["error_rate"] is None
+        assert selected["positive_coverage"] == 0
+        assert selected["negative_coverage"] is None
 
 
 def test_unknown_text_is_reviewed_even_with_extreme_intercept(fitted_model):
@@ -143,6 +146,41 @@ def test_batch_rejects_empty_input_and_reports_unknown_text(fitted_model):
         "no_vocabulary_rate": 1.0,
         "short_text_rate": 1.0,
     }
+
+
+def test_monitor_counts_texts_across_unequal_batches(monkeypatch, fitted_model):
+    monkeypatch.setattr(model, "BATCH_SIZE", 2)
+    sizes = []
+
+    def score(batch_model, texts):
+        sizes.append(len(texts))
+        return score_texts(batch_model, texts)
+
+    def lines():
+        yield "ótimo produto gostei bastante adorei recomendo"
+        yield "péssimo produto defeito horrível quero devolver"
+        assert sizes == [2]
+        yield "xilofonecosmico"
+
+    monkeypatch.setattr(model, "score_texts", score)
+    assert batch_signals(fitted_model, lines(), 0.5) == {
+        "rows": 3,
+        "review_rate": 1 / 3,
+        "no_vocabulary_rate": 1 / 3,
+        "short_text_rate": 1 / 3,
+    }
+    assert sizes == [2, 1]
+
+
+def test_equal_contributions_follow_vocabulary_order(fitted_model):
+    fitted_model["classifier"].coef_[:] = 1
+    terms = explain(fitted_model, "ótimo gostei bastante")
+    assert [row["termo"] for row in terms] == [
+        "bastante",
+        "gostei",
+        "gostei bastante",
+        "otimo",
+    ]
 
 
 @pytest.mark.parametrize("text", [None, 123, "a" * 10001])

@@ -17,16 +17,27 @@ def test_missing_model_suggests_how_to_get_it(tmp_path, monkeypatch, capsys):
     assert "crivo demo" in capsys.readouterr().err
 
 
+def test_missing_corpus_suggests_how_to_get_it(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["crivo", "train"])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 1
+    assert "crivo download" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("content", ["null", "[]", '"texto"', "{}", '{"text": 42}'])
 def test_monitor_rejects_invalid_jsonl_schema(tmp_path, monkeypatch, capsys, content):
     path = tmp_path / "lote.jsonl"
     path.write_text(content + "\n", encoding="utf-8")
-    monkeypatch.setattr(cli, "load_bundle", lambda path: {})
+    monkeypatch.setattr(
+        cli, "load_bundle", lambda path: {"model": None, "threshold": 0.81}
+    )
     monkeypatch.setattr(sys, "argv", ["crivo", "monitor", str(path)])
     with pytest.raises(SystemExit) as error:
         cli.main()
     assert error.value.code == 1
-    assert "erro:" in capsys.readouterr().err
+    assert "linha 1" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("conteudo", [b"", b"?", pickle.dumps({}), pickle.dumps([])])
@@ -96,9 +107,10 @@ def test_monitor_needs_valid_reference(tmp_path, monkeypatch, capsys, rate):
     assert "taxas de referência" in capsys.readouterr().err
 
 
-def test_monitor_identifies_invalid_line_without_echoing_text(tmp_path):
+@pytest.mark.parametrize("invalid", [b'{"text":"privado"', b'{"text":"privado\xff"}'])
+def test_monitor_identifies_invalid_line_without_echoing_text(tmp_path, invalid):
     path = tmp_path / "lote.jsonl"
-    path.write_text('{"text":"ok"}\n\n{"text":"privado"\n', encoding="utf-8")
+    path.write_bytes(b'{"text":"ok"}\n\n' + invalid + b"\n")
     with pytest.raises(ValueError, match="linha 3") as error:
-        cli.monitor_file(path, {})
+        cli.monitor_file(path, {"model": None, "threshold": 0.81})
     assert "privado" not in str(error.value)

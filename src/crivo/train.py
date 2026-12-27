@@ -27,6 +27,7 @@ from .model import (
     policy_metrics,
     score_texts,
     select_threshold,
+    signal_rates,
     word_count,
 )
 
@@ -74,6 +75,10 @@ def run(
             "a meta de erro precisa ficar entre 0 e 0.5, sem incluir os extremos"
         )
     started = time.perf_counter()
+    if not csv_path.exists():
+        raise ValueError(
+            f"CSV ausente em {csv_path}. Rode 'crivo download' ou indique o arquivo com --csv."
+        )
     if sha256(csv_path) != SOURCE_SHA256:
         raise ValueError("o csv não corresponde à revisão documentada; rode download")
     reviews, cleaning = prepare(csv_path)
@@ -85,7 +90,7 @@ def run(
     }
     if any(len(np.unique(target)) != 2 for target in labels.values()):
         raise ValueError("cada conjunto binário precisa conter as duas classes")
-    best_model, best_rank, selected_config = None, (-1.0, -1.0), None
+    best_rank = (-1.0, -1.0)
     experiments = []
     for config in MODEL_CANDIDATES:
         model = build_model(
@@ -106,12 +111,9 @@ def run(
             }
         )
         if rank > best_rank:
-            best_model, best_rank, selected_config = model, rank, config
+            best_rank = rank
+            best_model, selected_config, selected = model, config, policy
     model = best_model
-    val_proba, val_known = score_texts(model, texts["validation"])
-    selected, _ = select_threshold(
-        labels["validation"], val_proba, val_known, target_error=target_error
-    )
     threshold = selected["threshold"]
     test_proba, test_known = score_texts(model, texts["test"])
     predictions = test_proba >= 0.5
@@ -120,7 +122,13 @@ def run(
     )
     baseline = dummy.predict(np.zeros((len(labels["test"]), 1)))
     test_policy = policy_metrics(labels["test"], test_proba, test_known, threshold)
-    reference = batch_signals(model, texts["test"], threshold)
+    short = np.array([word_count(text) <= 5 for text in texts["test"]])
+    reference = signal_rates(
+        len(test_known),
+        len(test_known) - test_policy["accepted"],
+        np.count_nonzero(~test_known),
+        np.count_nonzero(short),
+    )
     split_summary = {
         key: {
             "rows": len(rows),
@@ -137,7 +145,6 @@ def run(
         policy_metrics(labels["test"], test_proba, test_known, t) for t in thresholds
     ]
     slices = {}
-    short = np.array([word_count(item.text) <= 5 for item in parts["test"]])
     for name, mask in (("up_to_5_words", short), ("over_5_words", ~short)):
         slices[name] = {
             "rows": int(mask.sum()),
@@ -227,45 +234,54 @@ def run(
 
 
 def write_report(path: Path, result: dict) -> None:
+    def number(value, spec=","):
+        return format(value, spec).translate(str.maketrans(",.", ".,"))
+
     test = result["test"]
     policy = test["policy"]
+    threshold = (
+        "nenhum limiar elegível, revisão de todos os textos"
+        if policy["threshold"] == REVIEW_ALL_THRESHOLD
+        else number(policy["threshold"], ".2f")
+    )
+    target = number(100 * result["target_error"], "g") + "%"
     risk = (
         "sem decisões automáticas"
         if policy["error_rate"] is None
-        else f"{policy['error_rate']:.2%}"
+        else number(policy["error_rate"], ".2%")
     )
     diagnostic = result["three_star_diagnostic"]
     diagnostic_text = (
-        f"No diagnóstico de três estrelas, {diagnostic['review_rate']:.2%} dos textos foram para revisão."
+        f"No diagnóstico de três estrelas, {number(diagnostic['review_rate'], '.2%')} dos textos foram para revisão. "
+        "O classificador binário não foi treinado para identificar avaliações de três estrelas."
         if diagnostic
         else "Não há avaliações de três estrelas neste teste."
     )
     text = f"""# Resultado do experimento
 
-Gerado por `uv run crivo train`. Fonte e versões estão em [metrics.json](metrics.json).
-O teste contém {result["splits"]["test"]["rows"]:,} textos de produtos fora do treino.
+Fonte, versões e configurações do treino estão em [metrics.json](metrics.json).
+O teste contém {number(result["splits"]["test"]["rows"])} textos de produtos fora do treino.
 
 | avaliação no teste | resultado |
 | --- | ---: |
-| macro-F1 do baseline de classe majoritária | {test["baseline"]["macro_f1"]:.4f} |
-| macro-F1 do modelo, classificando tudo | {test["forced"]["macro_f1"]:.4f} |
-| acurácia do modelo, classificando tudo | {test["forced"]["accuracy"]:.2%} |
-| recall de negativas, classificando tudo | {test["forced"]["negative_recall"]:.2%} |
-| limiar escolhido na validação | {policy["threshold"]:.2f} |
-| cobertura automática | {policy["coverage"]:.2%} |
+| macro-F1 ao prever sempre a classe majoritária | {number(test["baseline"]["macro_f1"], ".4f")} |
+| macro-F1 do modelo, classificando tudo | {number(test["forced"]["macro_f1"], ".4f")} |
+| acurácia do modelo, classificando tudo | {number(test["forced"]["accuracy"], ".2%")} |
+| recall de negativas, classificando tudo | {number(test["forced"]["negative_recall"], ".2%")} |
+| limiar escolhido na validação | {threshold} |
+| cobertura automática | {number(policy["coverage"], ".2%")} |
 | erro entre decisões automáticas | {risk} |
-| textos enviados para revisão | {1 - policy["coverage"]:.2%} |
+| textos enviados para revisão | {number(1 - policy["coverage"], ".2%")} |
 
-O erro seletivo só considera os {policy["accepted"]:,} textos aceitos.
-Não deve ser comparado ao erro total sem mostrar a cobertura ao lado.
-A meta de validação usa o limite superior de Wilson de 95% para erro ≤{result["target_error"]:.0%},
-com pelo menos 100 aceites. Isso é um critério de seleção, não uma garantia
-de acurácia futura. Selecionar modelo e limiar na mesma validação também
-introduz otimismo; o teste separado é a checagem que falta nessa seleção.
+O modelo classificou {number(policy["accepted"])} textos automaticamente. O erro seletivo
+considera apenas essas decisões e deve ser lido junto com a cobertura.
+Na validação, o limiar precisa aceitar pelo menos 100 textos e manter o
+limite superior de Wilson de 95% para o erro em até {target}. A escolha do modelo
+e do limiar na mesma validação pode favorecer estimativas otimistas.
 
-Foram comparadas {len(result["experiments"])} configurações; venceu {result["selected_config"]["name"]} pelo macro-F1
-na validação, com cobertura como desempate. O vocabulário tem {result["vocabulary_size"]:,} features.
-Tempo da execução: {result["training_seconds"]:.1f}s, sem incluir download.
+Entre {len(result["experiments"])} configurações, {result["selected_config"]["name"]} obteve o maior macro-F1
+na validação, com cobertura como desempate. O vocabulário tem {number(result["vocabulary_size"])} termos.
+O treino e a avaliação levaram {number(result["training_seconds"], ".1f")} s, sem incluir o download.
 
 {diagnostic_text}
 

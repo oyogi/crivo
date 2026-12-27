@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections.abc import Iterator
 from pathlib import Path
 
 from .artifacts import RELEASE_MODEL, default_model, ensure_model
@@ -10,16 +11,17 @@ from .model import DEFAULT_TARGET_ERROR, MAX_TEXT_CHARS, batch_signals, predict
 from .train import load_bundle, run
 
 
-def monitor_file(path: Path, bundle: dict) -> dict:
-    texts = []
-    with path.open(encoding="utf-8") as handle:
+def read_texts(path: Path) -> Iterator[str]:
+    with path.open("rb") as handle:
         for number, line in enumerate(handle, 1):
             if not line.strip():
                 continue
             try:
-                row = json.loads(line)
+                row = json.loads(line.decode("utf-8"))
             except (ValueError, RecursionError) as error:
-                raise ValueError(f"json inválido na linha {number} do lote") from error
+                raise ValueError(
+                    f"JSON inválido na linha {number} do lote. Use UTF-8."
+                ) from error
             if not isinstance(row, dict) or "text" not in row:
                 raise ValueError(
                     f"linha {number} precisa de um objeto json com o campo text"
@@ -29,9 +31,11 @@ def monitor_file(path: Path, bundle: dict) -> dict:
                 raise ValueError(
                     f"texto inválido na linha {number}. Use até 10 mil caracteres"
                 )
-            texts.append(text)
+            yield text
 
-    signals = batch_signals(bundle["model"], texts, bundle["threshold"])
+
+def monitor_file(path: Path, bundle: dict) -> dict:
+    signals = batch_signals(bundle["model"], read_texts(path), bundle["threshold"])
     reference = bundle.get("reference")
     delta = {}
     for key, value in signals.items():

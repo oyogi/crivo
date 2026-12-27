@@ -2,6 +2,8 @@
 
 import math
 import re
+from collections.abc import Iterable, Sequence
+from itertools import batched
 
 import numpy as np
 from sklearn.base import BaseEstimator, TransformerMixin
@@ -13,6 +15,7 @@ LABELS = ("negativa", "positiva")
 DEFAULT_TARGET_ERROR = 0.02
 REVIEW_ALL_THRESHOLD = 1.01
 MAX_TEXT_CHARS = 10_000
+BATCH_SIZE = 512
 
 
 MODEL_CANDIDATES = [
@@ -135,7 +138,7 @@ def build_model(
     )
 
 
-def score_texts(model: Pipeline, texts: list[str]) -> tuple[np.ndarray, np.ndarray]:
+def score_texts(model: Pipeline, texts: Sequence[str]) -> tuple[np.ndarray, np.ndarray]:
     features = model["tfidf"].transform(texts)
     probabilities = model["classifier"].predict_proba(features)[:, 1]
     known = np.asarray(features.getnnz(axis=1) > 0).ravel()
@@ -197,21 +200,14 @@ def select_threshold(
     selected = (
         max(feasible, key=lambda row: row["coverage"])
         if feasible
-        else {
-            "threshold": REVIEW_ALL_THRESHOLD,
-            "accepted": 0,
-            "coverage": 0.0,
-            "error_rate": None,
-            "wilson_upper_95": None,
-            "errors": 0,
-        }
+        else policy_metrics(labels, probabilities, known, REVIEW_ALL_THRESHOLD)
     )
     return selected, curve
 
 
 def _contributions(model, vector, names, limit):
     contributions = vector.data * model["classifier"].coef_[0, vector.indices]
-    order = np.argsort(-np.abs(contributions))[:limit]
+    order = np.lexsort((vector.indices, -np.abs(contributions)))[:limit]
     return [
         {
             "termo": str(names[vector.indices[i]]),
@@ -262,14 +258,24 @@ def word_count(text: str) -> int:
     return len(re.findall(r"\w+", text))
 
 
-def batch_signals(model, texts: list[str], threshold: float) -> dict:
-    if not texts:
+def signal_rates(rows: int, reviewed: int, unknown: int, short: int) -> dict:
+    if not rows:
         raise ValueError("o lote precisa ter pelo menos um texto")
-    probabilities, known = score_texts(model, texts)
-    review = ~known | (np.maximum(probabilities, 1 - probabilities) < threshold)
     return {
-        "rows": len(texts),
-        "review_rate": float(review.mean()),
-        "no_vocabulary_rate": float((~known).mean()),
-        "short_text_rate": float(np.mean([word_count(t) <= 5 for t in texts])),
+        "rows": rows,
+        "review_rate": reviewed / rows,
+        "no_vocabulary_rate": unknown / rows,
+        "short_text_rate": short / rows,
     }
+
+
+def batch_signals(model, texts: Iterable[str], threshold: float) -> dict:
+    rows = reviewed = unknown = short = 0
+    for batch in batched(texts, BATCH_SIZE):
+        probabilities, known = score_texts(model, batch)
+        review = ~known | (np.maximum(probabilities, 1 - probabilities) < threshold)
+        rows += len(batch)
+        reviewed += np.count_nonzero(review)
+        unknown += np.count_nonzero(~known)
+        short += sum(word_count(t) <= 5 for t in batch)
+    return signal_rates(rows, reviewed, unknown, short)

@@ -4,14 +4,13 @@ import argparse
 import shutil
 from pathlib import Path
 
-import numpy as np
 from evaluate_olist import CSV_NAME, load_external
 from evaluate_olist import SOURCE_SHA256 as OLIST_SHA256
 from playwright.sync_api import sync_playwright
 
 from crivo.artifacts import MODEL_SHA256, RELEASE_MODEL
 from crivo.data import SOURCE_SHA256, partition, prepare, sha256
-from crivo.model import score_texts
+from crivo.model import predict
 from crivo.train import load_bundle
 
 B2W = Path("data/B2W-Reviews01.csv")
@@ -19,24 +18,18 @@ OLIST = Path("data") / CSV_NAME
 
 
 def compare(page, bundle, name, texts):
-    probabilities, known = score_texts(bundle["model"], texts)
-    scores = np.maximum(probabilities, 1 - probabilities)
-    accepted = known & (scores >= bundle["threshold"])
-    decisions = np.where(accepted, (probabilities >= 0.5).astype(int), -1)
-    predict_js = """texts => texts.map(text => {
-        const result = predictOffline(text);
-        return [
-            ({negativa: 0, positiva: 1, revisar: -1})[result.decisao],
-            result.score === null ? null : Number(result.score.toFixed(4))
-        ];
-    })"""
     for start in range(0, len(texts), 512):
-        batch = page.evaluate(predict_js, texts[start : start + 512])
-        for i, (decision, value) in enumerate(batch, start):
-            expected = round(float(scores[i]), 4) if known[i] else None
-            if decisions[i] != decision or value != expected:
-                raise ValueError(f"{name} divergiu na posição {i}")
-    print(f"{name} · {len(texts)} decisões e scores conferidos")
+        batch = texts[start : start + 512]
+        results = page.evaluate("texts => texts.map(predictOffline)", batch)
+        for i, (text, result) in enumerate(zip(batch, results, strict=True), start):
+            expected = predict(bundle, text)
+            for row in (result, expected):
+                if row["score"] is not None:
+                    row["score"] = round(row["score"], 4)
+            for key, value in expected.items():
+                if result[key] != value:
+                    raise ValueError(f"{name} divergiu na posição {i} no campo {key}")
+    print(f"{name} · {len(texts)} decisões, scores e explicações conferidos")
 
 
 def main():

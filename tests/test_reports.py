@@ -8,8 +8,18 @@ import pytest
 
 from crivo.artifacts import MODEL_SHA256
 from crivo.model import wilson_upper
+from crivo.train import write_report
 
 REPORTS = Path(__file__).parents[1] / "reports"
+
+
+def test_published_summary_matches_training_metrics(tmp_path):
+    metrics = json.loads((REPORTS / "metrics.json").read_text(encoding="utf-8"))
+    summary = tmp_path / "resultado.md"
+    write_report(summary, metrics)
+    assert summary.read_text(encoding="utf-8") == (REPORTS / "resultado.md").read_text(
+        encoding="utf-8"
+    )
 
 
 def test_validation_curve_reproduces_published_choice():
