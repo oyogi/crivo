@@ -1,6 +1,6 @@
 # Crivo
 
-[**Avaliar uma compra no GitHub Pages**](https://oyogi.github.io/crivo/) · [Exemplos](https://oyogi.github.io/crivo/#/exemplos) · [Resultados](https://oyogi.github.io/crivo/#/resultados)
+[**Avaliar uma compra no GitHub Pages**](https://oyogi.github.io/crivo/) · [Exemplos](https://oyogi.github.io/crivo/#/exemplos) · [Resultados do modelo](#resultados)
 
 O que acontece depois que você envia uma avaliação de compra? O Crivo lê o
 comentário em português e ajuda a loja a decidir quais opiniões precisam de
@@ -16,7 +16,7 @@ cometeria se classificasse tudo. Nas outras 15.264 avaliações, o erro foi de
 
 ![Cartão-resposta com ilustração do fone, três estrelas e um comentário sobre o som e a duração da bateria.](docs/images/crivo-desktop.jpg)
 
-[Visão da loja](docs/images/crivo-recibo.jpg) · [Celular](docs/images/crivo-mobile.jpg) · [Exemplos](docs/images/crivo-exemplos.jpg) · [Resultados e simulador](docs/images/crivo-resultados.jpg)
+[Visão da loja](docs/images/crivo-recibo.jpg) · [Celular](docs/images/crivo-mobile.jpg) · [Exemplos](docs/images/crivo-exemplos.jpg)
 
 ## Demo portátil
 
@@ -24,8 +24,8 @@ Com Python 3.12+ e [uv](https://docs.astral.sh/uv/), execute na raiz do projeto
 `uv run --locked python scripts/export_demo.py`. O comando baixa e confere o
 modelo publicado e gera um único arquivo, `artifacts/crivo.html`.
 
-Abra o HTML em um navegador moderno. Quem recebe o arquivo pode testar textos,
-comparar exemplos e simular o limiar sem instalar Python e sem internet.
+Abra o HTML em um navegador moderno. Quem recebe o arquivo pode testar textos
+e comparar exemplos sem instalar Python e sem internet.
 [Como conferimos a versão portátil](docs/verificacao.md#interface) · [Publicação no Pages](docs/verificacao.md#github-pages)
 
 ## Rodar o servidor local
@@ -47,7 +47,7 @@ Depois, a interface funciona sem rede.
 
 1. **Envie o cartão do fone.** O texto recebe score 0,5078, abaixo do limiar de 0,81. No recibo da loja, clique em “mas da” para encontrar “mas dá” na frase original. O modelo trabalha com termos sem acento.
 2. **Escolha o tênis e mude a nota para uma estrela.** Mantenha o elogio e envie. O modelo continua classificando o texto como positivo. O aviso de divergência aparece depois da decisão.
-3. **Teste os limites.** Em Exemplos, compare “Não é ruim.” com uma entrada só de emojis. Em Resultados, reduza o limiar para 0,80 e confira o efeito na validação.
+3. **Teste os limites.** Em Exemplos, filtre por “Casos de teste”. Compare “Não é ruim.” com uma entrada só de emojis. O primeiro mostra uma negação difícil. O segundo vai para revisão sem receber um score.
 
 A loja e os pedidos são fictícios. Os textos iniciais e as notas dos produtos
 vêm da [B2W](docs/fontes.md). Para escrever do zero, use **Limpar exemplo**.
@@ -66,7 +66,7 @@ uv run crivo serve
 ```
 
 O treino usa `artifacts/model.pkl` e `artifacts/reports/`. A demo usa
-`artifacts/release-0.3.0.pkl`. A aba Resultados sempre descreve a release.
+`artifacts/release-0.3.0.pkl`. Os resultados abaixo descrevem a release.
 A seleção do vocabulário agora desempata por ordem alfabética. Por isso, um
 novo treino pode diferir da versão publicada. [Conferência do treino](docs/verificacao.md).
 
@@ -78,7 +78,7 @@ uv run pytest -q
 
 </details>
 
-## Resultados publicados
+## Resultados
 
 Mesmo teste com 16.988 avaliações, de produtos separados do treino.
 O baseline de classe majoritária tem macro-F1 de 0,4144.
@@ -100,6 +100,22 @@ na atual**, na mesma máquina, sem HTTP. [Ambiente e reprodução](docs/desempen
 
 [Comparação dos modelos](reports/comparison.json) · [Avaliação externa](reports/external_olist.json)
 · [Benchmark](reports/benchmark_recheck.json) · [Análise de erros](docs/erros.md)
+
+### Por que o limiar é 0,81?
+
+Na validação B2W, com 16.417 comentários, escolhemos a maior cobertura com
+pelo menos 100 decisões automáticas e limite superior de Wilson de 95%
+para o erro de até 2%. A [tabela completa](reports/validation_curve.csv)
+permite comparar os 50 limiares avaliados.
+
+| Limiar | Para revisão | Cobertura | Erro entre os aceitos | Limite superior de Wilson |
+|---|---:|---:|---:|---:|
+| 0,80 | 1.568 | 90,45% | 1,80% | 2,02% |
+| **0,81** | **1.651** | **89,94%** | **1,74%** | **1,96%** |
+| 0,82 | 1.756 | 89,30% | 1,67% | 1,89% |
+
+O limiar de 0,80 excedeu a meta. Com 0,82, a loja precisaria revisar mais
+105 comentários. Mantivemos 0,81 no teste e na avaliação externa.
 
 ## Decisões
 

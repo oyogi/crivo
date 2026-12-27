@@ -120,6 +120,14 @@ function describe(data) {
   );
 }
 
+function renderStars(element, rating) {
+  element.classList.toggle("plain", !rating);
+  element.textContent = rating
+    ? "★".repeat(rating) + "☆".repeat(5 - rating)
+    : "Sem nota";
+  element.setAttribute("aria-label", rating ? rating + " de 5 estrelas" : "Sem nota");
+}
+
 function renderReceipt(data, { text, rating, order, note }) {
   const names = {
     positiva: "Avaliação positiva",
@@ -132,11 +140,7 @@ function renderReceipt(data, { text, rating, order, note }) {
   get("case-note").hidden = !note;
   get("case-note").textContent = note || "";
   get("order-copy").textContent = order;
-  get("stars-copy").classList.toggle("plain", !rating);
-  get("stars-copy").textContent = rating
-    ? "★".repeat(rating) + "☆".repeat(5 - rating)
-    : "Sem nota";
-  get("stars-copy").setAttribute("aria-label", rating ? rating + " de 5 estrelas" : "Sem nota");
+  renderStars(get("stars-copy"), rating);
   const copy = get("review-copy");
   copy.textContent = text;
   const expand = get("expand-copy");

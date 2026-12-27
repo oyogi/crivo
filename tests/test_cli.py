@@ -54,12 +54,10 @@ def test_default_training_keeps_published_files_separate(tmp_path, monkeypatch):
     assert calls[0][0] != RELEASE_MODEL
     monkeypatch.setattr(cli, "ensure_model", lambda path: calls.append(path))
     monkeypatch.setattr(cli, "load_bundle", lambda path: calls.append(path))
-    monkeypatch.setattr(
-        "crivo.web.serve", lambda bundle, port, published: calls.append(published)
-    )
+    monkeypatch.setattr("crivo.web.serve", lambda bundle, port: calls.append(port))
     monkeypatch.setattr(sys, "argv", ["crivo", "demo"])
     cli.main()
-    assert calls[1:] == [RELEASE_MODEL, RELEASE_MODEL, True]
+    assert calls[1:] == [RELEASE_MODEL, RELEASE_MODEL, 8000]
 
 
 @pytest.mark.parametrize("command,port", [("demo", "65536"), ("serve", "-1")])

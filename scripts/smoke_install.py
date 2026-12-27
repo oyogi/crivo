@@ -15,7 +15,7 @@ from crivo.web import ASSETS, render_page
 
 for asset in ASSETS:
     assert files("crivo").joinpath(asset[1:]).read_bytes()
-assert "@@" not in render_page(published=True)
+assert "@@" not in render_page()
 
 with TemporaryDirectory() as directory:
     path = Path(directory) / "model.pkl"

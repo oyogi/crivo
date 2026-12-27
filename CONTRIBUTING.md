@@ -33,7 +33,7 @@ Para incluir as verificações automáticas de acessibilidade, acrescente
 - Escolha modelo e limiar na validação. O teste e a Olist servem só para avaliar.
 - Confira o novo treino em `artifacts/reports/`. Use `--reports reports`
   apenas ao atualizar os resultados publicados. Atualize o README e execute
-  `uv run python scripts/demo_results.py` depois de publicar o modelo e conferir
+  `uv run --locked python scripts/validation_curve.py` depois de publicar o modelo e conferir
   os relatórios da nova versão.
 - Explique a decisão em [docs/decisoes.md](docs/decisoes.md).
 

@@ -47,12 +47,16 @@ Na avaliação externa da Olist, o treino atual aceitou 25.521 dos 30.211
 textos e errou 990 entre os aceitos. O limiar ficou fixo. Os relatórios
 históricos da release continuam em `reports/`.
 
-## Interface
+## Curva de validação
 
-`uv run python scripts/demo_results.py` confere o corpus e o modelo da release,
-refaz a curva de validação e extrai dos relatórios as contagens usadas na tela.
-A simulação da interface usa apenas a curva da validação. O teste e a Olist
-continuam fixos, mesmo quando o usuário move o controle.
+Com o corpus B2W baixado, `uv run --locked python scripts/validation_curve.py`
+recalcula a [curva da validação](../reports/validation_curve.csv). O script
+confere o corpus, o modelo da release e a política publicada. O arquivo
+mostra as contagens e taxas para cada limiar de 0,50 a 0,99. As taxas estão
+em frações de 0 a 1. Só a validação entra na escolha do limiar.
+A [curva do teste](../reports/risk_coverage.csv) é um diagnóstico posterior.
+
+## Interface
 
 O [teste da interface](../scripts/check_ui.py) usa um modelo sintético sem
 baixar dados. No Chromium, confere a troca de produtos, rascunhos, foco,
@@ -93,8 +97,10 @@ em `data/olist_order_reviews_dataset.csv` e acrescente `--olist` ao último coma
 O [site](https://oyogi.github.io/crivo/) usa o mesmo HTML portátil. O navegador
 baixa a página com os pesos do modelo, as fontes e as ilustrações. O cálculo
 acontece na aba. Os comentários e as estrelas não são enviados ao GitHub.
-O endereço mantém o prefixo `/crivo/` ao abrir [Exemplos](https://oyogi.github.io/crivo/#/exemplos)
-ou [Resultados](https://oyogi.github.io/crivo/#/resultados), inclusive ao recarregar.
+A navegação oferece [Avaliar compra](https://oyogi.github.io/crivo/) e
+[Exemplos](https://oyogi.github.io/crivo/#/exemplos). Os dois endereços
+funcionam ao recarregar. Favoritos antigos da tela de resultados abrem o
+formulário. As [métricas do modelo](../README.md#resultados) ficam no repositório.
 
 O [fluxo Publicar Crivo](https://github.com/oyogi/crivo/blob/gh-pages/.github/workflows/pages.yml)
 na branch `gh-pages` usa uma revisão específica do código. Para atualizar o

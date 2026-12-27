@@ -58,7 +58,7 @@ def export_page(bundle):
         f'<meta http-equiv="Content-Security-Policy" content="{POLICY}">\n'
         f"<style>{css}</style>"
     )
-    html = render_page(published=True, inline_head=head)
+    html = render_page(inline_head=head)
     for url, mime in ASSETS.items():
         if mime.startswith("image/"):
             html = html.replace(url, data_uri(url[1:], mime))

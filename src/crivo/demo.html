@@ -26,7 +26,6 @@
         <nav aria-label="Principal">
           <a href="/" data-page>Avaliar compra</a>
           <a href="/exemplos" data-page>Exemplos</a>
-          <a href="/resultados" data-page>Resultados</a>
         </nav>
         <button id="help" type="button" aria-haspopup="dialog">
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .5-1 1.2-1 2.2m0 3v.1"/></svg>
@@ -132,12 +131,11 @@
         </div>
       </section>
       @@examples@@
-      @@results@@
     </main>
 
     <footer class="shell">
       <p id="guide">Nada será publicado.</p>
-      <a href="/exemplos" data-page>Dados e fontes</a>
+      <a href="/exemplos" data-page id="show-sources">Dados e fontes</a>
       <a class="repository" href="https://github.com/oyogi/crivo" rel="noreferrer">
         GitHub
         <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3.5 3H13v9.5"/></svg>
@@ -158,6 +156,5 @@
       <form method="dialog"><button aria-label="Fechar ilustração" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>
       <img id="full-photo" alt="">
     </dialog>
-    <script type="application/json" id="metrics">@@metrics@@</script>
   </body>
 </html>

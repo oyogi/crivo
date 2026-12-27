@@ -123,10 +123,12 @@
     transparent 18px 19px
   );
 }
-#stars-copy {
+.review-stars {
   font-size: 1.15rem;
   color: #995b00;
   letter-spacing: 0.04em;
+}
+#stars-copy {
   margin-top: 0.45rem;
 }
 #stars-copy.plain {

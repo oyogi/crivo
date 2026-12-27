@@ -166,13 +166,15 @@ def test_body_limit_is_inclusive_and_length_allows_leading_zeroes(handler):
     assert status == 200
 
 
-@pytest.mark.parametrize("page", ["/", "/exemplos", "/resultados"])
-def test_views_include_sources_and_identify_local_models(handler, page):
+@pytest.mark.parametrize("page", ["/", "/exemplos"])
+def test_views_include_sources_and_only_two_destinations(handler, page):
     status, _, response = request(handler, "GET", page)
     assert status == 200
     html = response.decode()
     assert f'data-view="{page}"' in html
-    assert "Você está usando um modelo local" in html
+    assert html.count("data-view=") == 2
+    assert 'id="metrics"' not in html
+    assert 'href="/resultados"' not in html
     assert "@@" not in html
     for row, product in (
         (14, 29302228),
@@ -187,8 +189,8 @@ def test_views_include_sources_and_identify_local_models(handler, page):
     assert "CC BY-NC-SA 4.0" in html
 
 
-def test_published_page_keeps_notice_in_footer_only():
-    html = render_page(published=True)
+def test_page_keeps_notice_in_footer_only():
+    html = render_page()
     before, footer = html.split("<footer")
     assert "Simulação local" not in html
     assert "Modelo local" not in html
@@ -198,38 +200,15 @@ def test_published_page_keeps_notice_in_footer_only():
     assert "Modelo " not in footer.split("</footer>")[0]
 
 
-def test_demo_summary_matches_published_reports():
-    from importlib.resources import files
-    from pathlib import Path
+def test_legacy_link_returns_to_review(handler):
+    status, headers, _ = request(handler, "GET", "/resultados")
+    assert status == 302
+    assert b"Location: /\r\n" in headers
 
-    from crivo.artifacts import MODEL_SHA256, VERSION
 
-    reports = Path(__file__).parents[1] / "reports"
-    summary = json.loads(files("crivo").joinpath("results.json").read_text())
-    m = json.loads((reports / "metrics.json").read_text())
-    olist = json.loads((reports / "external_olist.json").read_text())["models"][
-        "current"
-    ]
-    assert summary["version"] == VERSION
-    assert m["model_sha256"] == olist["model_sha256"] == MODEL_SHA256
-    for key, report in [("b2w", m["test"]), ("olist", olist)]:
-        matrix = report["forced"]["confusion_matrix_negative_positive"]
-        assert summary[key]["rows"] == sum(map(sum, matrix))
-        assert summary[key]["forced_errors"] == matrix[0][1] + matrix[1][0]
-        for name in ("accepted", "errors", "positive_coverage", "negative_coverage"):
-            assert summary[key][name] == report["policy"][name]
-    eligible = [
-        row
-        for row in summary["validation"]
-        if row["accepted"] >= 100 and row["wilson_upper_95"] <= summary["target"]
-    ]
-    choice = max(eligible, key=lambda row: row["accepted"])
-    assert (
-        choice["threshold"]
-        == summary["threshold"]
-        == m["validation_policy"]["threshold"]
-    )
-    assert choice["errors"] == m["validation_policy"]["errors"]
+@pytest.mark.parametrize("path", ["/results.js", "/results.json", "/reports.css"])
+def test_aggregate_results_are_not_served(handler, path):
+    assert request(handler, "GET", path)[0] == 404
 
 
 def test_shared_stylesheet_is_served(handler):

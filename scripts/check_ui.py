@@ -102,18 +102,20 @@ def check_shop(page):
     page.locator("nav a[href='/exemplos']").click()
     page.get_by_role("button", name="Nota 3").click()
     expect(page.locator("article:visible")).to_have_count(2)
+    expect(page.get_by_role("img", name="3 de 5 estrelas")).to_have_count(2)
     page.get_by_role("button", name="Analisar opinião mista").click()
     expect(page.locator("#review-copy")).to_have_text(
         "O produto é bom, mas um dos espelhos veio quebrado"
     )
     page.locator("nav a[href='/']").click()
     expect(field).to_have_value("rascunho")
-    page.locator("nav a[href='/resultados']").click()
-    page.locator("#slider").press("ArrowLeft")
-    expect(page.locator("#setting")).to_have_text("0,80")
-    expect(page.locator("#target-status")).to_contain_text("Fora da meta")
-    page.locator("#reset").click()
-    expect(page.locator("#setting")).to_have_text("0,81")
+    page.get_by_role("link", name="Exemplos").click()
+    expect(page.locator("article:visible")).to_have_count(2)
+    page.go_back()
+    expect(field).to_have_value("rascunho")
+    page.get_by_role("link", name="Dados e fontes").click()
+    expect(page.locator("#sources summary")).to_be_focused()
+    expect(page.locator("#sources ul")).to_be_visible()
     page.go_back()
     expect(field).to_have_value("rascunho")
 
@@ -160,7 +162,7 @@ def check_requests(page):
 def check_layout(page, url, axe):
     for width in (320, 1366):
         page.set_viewport_size({"width": width, "height": 768})
-        for path in ("/", "/exemplos", "/resultados"):
+        for path in ("/", "/exemplos"):
             page.goto(url + path)
             expect(page.locator("nav a[aria-current]")).to_have_attribute("href", path)
             audit(page, axe)
@@ -220,8 +222,7 @@ def check_portable(page, texts, labels):
         if result["score"] is not None:
             result["score"] = round(result["score"], 4)
         assert result == expected
-    page.get_by_role("link", name="Resultados").click()
-    expect(page.locator("#slider")).to_be_visible()
+    expect(page.locator("nav a")).to_have_text(["Avaliar compra", "Exemplos"])
     page.get_by_role("link", name="Exemplos").click()
     page.get_by_role("button", name="Analisar emojis").click()
     expect(page.locator("#reason")).to_contain_text("nenhum termo")
@@ -231,7 +232,8 @@ def check_portable(page, texts, labels):
     site = "https://example.test/crivo/"
     page.route(site, lambda route: route.fulfill(content_type="text/html", body=html))
     page.goto(site + "#/resultados")
-    expect(page.locator("#slider")).to_be_visible()
+    expect(page).to_have_url(site + "#/")
+    expect(page.locator("#form")).to_be_visible()
     page.get_by_role("link", name="Exemplos").click()
     expect(page).to_have_url(site + "#/exemplos")
     page.reload()

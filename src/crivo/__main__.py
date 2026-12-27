@@ -4,8 +4,8 @@ import argparse
 import json
 from pathlib import Path
 
-from .artifacts import MODEL_SHA256, RELEASE_MODEL, default_model, ensure_model
-from .data import download, sha256
+from .artifacts import RELEASE_MODEL, default_model, ensure_model
+from .data import download
 from .model import DEFAULT_TARGET_ERROR, MAX_TEXT_CHARS, batch_signals, predict
 from .train import load_bundle, run
 
@@ -106,11 +106,7 @@ def main():
             elif args.command in ("serve", "demo"):
                 from .web import serve
 
-                serve(
-                    bundle,
-                    args.port,
-                    published=args.command == "demo" or sha256(path) == MODEL_SHA256,
-                )
+                serve(bundle, args.port)
             else:
                 summary = monitor_file(args.input, bundle)
                 print(json.dumps(summary, indent=2, ensure_ascii=False))

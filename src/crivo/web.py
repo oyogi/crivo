@@ -7,9 +7,9 @@ from importlib.resources import files
 from .model import MAX_TEXT_CHARS, predict
 
 MAX_BODY_BYTES = 32 * 1024
-PAGES = ("/", "/exemplos", "/resultados")
-STYLES = ("style.css", "checkout.css", "receipt.css", "reports.css")
-SCRIPTS = ("results.js", "receipt.js", "app.js")
+PAGES = ("/", "/exemplos")
+STYLES = ("style.css", "checkout.css", "receipt.css", "examples.css")
+SCRIPTS = ("receipt.js", "app.js")
 PRODUCTS = ("fone", "tenis", "mochila", "pacote")
 ASSETS = {
     **{f"/{name}": "text/css; charset=utf-8" for name in STYLES},
@@ -21,7 +21,7 @@ ASSETS = {
 }
 
 
-def render_page(published: bool, *, inline_head: str | None = None) -> str:
+def render_page(*, inline_head: str | None = None) -> str:
     def read(filename):
         return files("crivo").joinpath(filename).read_text(encoding="utf-8")
 
@@ -40,19 +40,11 @@ def render_page(published: bool, *, inline_head: str | None = None) -> str:
         .replace("@@stamp@@", read("stamp.svg"))
         .replace("@@examples@@", read("examples.html"))
         .replace("@@receipt@@", read("receipt.html"))
-        .replace("@@results@@", read("results.html"))
-        .replace("@@metrics@@", read("results.json"))
-        .replace(
-            "@@model_note@@",
-            ""
-            if published
-            else "Você está usando um modelo local. Esta tabela descreve o modelo publicado. ",
-        )
     )
 
 
-def make_handler(bundle: dict, *, published=False):
-    page = render_page(published).encode("utf-8")
+def make_handler(bundle: dict):
+    page = render_page().encode("utf-8")
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
@@ -87,6 +79,11 @@ def make_handler(bundle: dict, *, published=False):
             path = self.path.partition("?")[0]
             if path in PAGES:
                 self.respond(200, page, "text/html; charset=utf-8")
+            elif path == "/resultados":
+                self.send_response(302)
+                self.send_header("Location", "/")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
             elif path in ASSETS:
                 asset = files("crivo").joinpath(path[1:])
                 self.respond(200, asset.read_bytes(), ASSETS[path])
@@ -138,10 +135,8 @@ def make_handler(bundle: dict, *, published=False):
     return Handler
 
 
-def serve(bundle: dict, port: int = 8000, *, published=False):
-    with ThreadingHTTPServer(
-        ("127.0.0.1", port), make_handler(bundle, published=published)
-    ) as server:
+def serve(bundle: dict, port: int = 8000):
+    with ThreadingHTTPServer(("127.0.0.1", port), make_handler(bundle)) as server:
         print(f"demo em http://127.0.0.1:{server.server_port}; ctrl+c para sair")
         try:
             server.serve_forever()

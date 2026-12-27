@@ -330,9 +330,11 @@ function navigate(path, focus = true) {
 function currentPage() {
   if (!portable) return location.pathname;
   const path = location.hash.slice(1);
-  return [...document.querySelectorAll("[data-view]")].some((el) => el.dataset.view === path)
-    ? path
-    : "/";
+  if ([...document.querySelectorAll("[data-view]")].some((el) => el.dataset.view === path))
+    return path;
+  // antigos favoritos abrem a avaliação sem deixar uma rota inválida no histórico
+  if (path.startsWith("/")) history.replaceState(null, "", "#/");
+  return "/";
 }
 
 function goTo(path) {
@@ -358,6 +360,11 @@ for (const link of document.querySelectorAll("[data-page]")) {
       else compose();
     }
     goTo(path);
+    if (link.id === "show-sources") {
+      const sources = get("sources");
+      sources.open = true;
+      sources.querySelector("summary").focus();
+    }
   });
 }
 for (const button of document.querySelectorAll("[data-use]")) {
@@ -368,6 +375,8 @@ for (const button of document.querySelectorAll("[data-use]")) {
   });
 }
 for (const article of document.querySelectorAll("#samples article")) {
+  const score = article.querySelector(".review-stars");
+  if (score) renderStars(score, Number(article.dataset.rating));
   const thumb =
     items.find((button) => button.dataset.item === article.id)?.querySelector("img") ||
     get("parcel");
