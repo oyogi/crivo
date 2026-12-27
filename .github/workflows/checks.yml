@@ -21,3 +21,8 @@ jobs:
       - run: uv run --locked pytest -q
       - run: uv build
       - run: uv run --isolated --no-project --with ./dist/*.whl python scripts/smoke_install.py
+      - name: Conferir teclado, fluxo e acessibilidade no Chrome
+        if: matrix.python-version == '3.12'
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/ui" axe-core@4.10.3
+          uv run --locked --with playwright==1.66.1 python scripts/check_ui.py --axe "$RUNNER_TEMP/ui/node_modules/axe-core/axe.min.js"
