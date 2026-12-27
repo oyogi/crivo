@@ -174,6 +174,9 @@ def run(
             "scipy": scipy.__version__,
         },
         "vocabulary_size": len(model["classifier"].coef_[0]),
+        "vocabulary_sha256": hashlib.sha256(
+            "\n".join(model["tfidf"].get_feature_names_out()).encode()
+        ).hexdigest(),
         "training_seconds": round(time.perf_counter() - started, 3),
     }
     artifacts.mkdir(parents=True, exist_ok=True)

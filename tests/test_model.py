@@ -70,7 +70,7 @@ def test_impossible_target_or_insufficient_sample_falls_back_to_review():
 def test_unknown_text_is_reviewed_even_with_extreme_intercept(fitted_model):
     fitted_model["classifier"].intercept_[:] = 50
     result = predict({"model": fitted_model, "threshold": 0.9}, "xilofonecosmico")
-    assert result["score"] == 1.0
+    assert result["score"] is None
     assert result["decisao"] == "revisar"
     assert result["motivo"] == "sem_vocabulario"
     assert result["termos"] == []
@@ -150,3 +150,31 @@ def test_prediction_reuses_features_and_caches_names(fitted_model):
     assert names.call_count == 1
     expected = fitted_model.predict_proba(["ótimo produto"])[0]
     assert first["score"] == pytest.approx(max(expected), abs=0.00005)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_lexical_tie_at_vocabulary_limit(reverse):
+    # zulu é mais frequente e alfa vence o empate com beta
+    rows = ["zulu beta", "alfa zulu", "beta zulu", "alfa"]
+    features = build_model(min_df=1, max_features=2, ngram_range=(1, 1))["tfidf"]
+    texts = rows[::-1] if reverse else rows
+    trained = features.fit_transform(texts)
+    assert features.get_feature_names_out().tolist() == ["alfa", "zulu"]
+    np.testing.assert_allclose(trained.toarray(), features.transform(texts).toarray())
+
+
+@pytest.mark.parametrize(
+    "probability, accept",
+    [(0.8099632866, False), (0.1900014, False), (0.81, True), (0.810001, True)],
+)
+def test_rounded_score_preserves_decision(
+    fitted_model, monkeypatch, probability, accept
+):
+    monkeypatch.setattr(
+        fitted_model["classifier"],
+        "predict_proba",
+        lambda vector: np.array([[1 - probability, probability]]),
+    )
+    result = predict({"model": fitted_model, "threshold": 0.81}, "produto")
+    assert (result["score"] >= result["limiar"]) is accept
+    assert (result["decisao"] != "revisar") is accept

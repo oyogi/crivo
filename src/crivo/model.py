@@ -4,7 +4,8 @@ import math
 import re
 
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.feature_extraction.text import CountVectorizer, TfidfTransformer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
 
@@ -58,24 +59,61 @@ MODEL_CANDIDATES = [
 ]
 
 
+class StableTfidf(TransformerMixin, BaseEstimator):
+    """TF-IDF com desempate lexical no corte por frequência total."""
+
+    def __init__(self, *, ngram_range, min_df, max_features, analyzer="word"):
+        self.ngram_range = ngram_range
+        self.min_df = min_df
+        self.max_features = max_features
+        self.analyzer = analyzer
+
+    def fit_transform(self, X, y=None):
+        options = dict(
+            strip_accents="unicode",
+            analyzer=self.analyzer,
+            ngram_range=self.ngram_range,
+        )
+        counter = CountVectorizer(**options, min_df=self.min_df)
+        counts = counter.fit_transform(X)
+        names = counter.get_feature_names_out()
+        # a frequência bruta define o corte antes do tf sublinear
+        if self.max_features is not None and len(names) > self.max_features:
+            totals = np.asarray(counts.sum(axis=0)).ravel()
+            ranked = np.lexsort((names, -totals))
+            keep = np.sort(ranked[: self.max_features])
+            counts = counts[:, keep]
+            names = names[keep]
+        self.vocabulary_ = {term: i for i, term in enumerate(names)}
+        self.counter_ = CountVectorizer(**options, vocabulary=self.vocabulary_)
+        self.tfidf_ = TfidfTransformer(sublinear_tf=True)
+        return self.tfidf_.fit_transform(counts)
+
+    def fit(self, X, y=None):
+        self.fit_transform(X, y)
+        return self
+
+    def transform(self, X):
+        return self.tfidf_.transform(self.counter_.transform(X))
+
+    def get_feature_names_out(self, input_features=None):
+        return self.counter_.get_feature_names_out(input_features)
+
+
 def build_model(
     c: float = 2.0, max_features=40000, min_df=3, ngram_range=(1, 2), char=False
 ) -> Pipeline:
-    features = TfidfVectorizer(
-        strip_accents="unicode",
+    features = StableTfidf(
         ngram_range=ngram_range,
         min_df=min_df,
         max_features=max_features,
-        sublinear_tf=True,
     )
     if char:
-        characters = TfidfVectorizer(
+        characters = StableTfidf(
             analyzer="char_wb",
             ngram_range=(3, 5),
-            strip_accents="unicode",
             min_df=3,
             max_features=50000,
-            sublinear_tf=True,
         )
         features = FeatureUnion(
             [("word", features), ("char", characters)],
@@ -187,23 +225,27 @@ def predict(bundle: dict, text: str) -> dict:
         raise ValueError("envie um texto com até 10 mil caracteres")
     model = bundle["model"]
     vector = model["tfidf"].transform([text]).tocsr()
+    if not vector.nnz:
+        return {
+            "decisao": "revisar",
+            "score": None,
+            "motivo": "sem_vocabulario",
+            "limiar": bundle["threshold"],
+            "termos": [],
+        }
     probability = float(model["classifier"].predict_proba(vector)[0, 1])
-    known = vector.nnz > 0
     if "feature_names" not in bundle:
         bundle["feature_names"] = model["tfidf"].get_feature_names_out()
     score = max(probability, 1 - probability)
-    accepted = bool(known and score >= bundle["threshold"])
-    reason = (
-        "score_suficiente"
-        if accepted
-        else "score_baixo"
-        if known
-        else "sem_vocabulario"
-    )
+    accepted = score >= bundle["threshold"]
+    # o arredondamento não pode inverter o lado do limiar exibido
+    display = round(score, 4)
+    if (display >= bundle["threshold"]) != accepted:
+        display = score
     return {
         "decisao": LABELS[int(probability >= 0.5)] if accepted else "revisar",
-        "score": round(score, 4),
-        "motivo": reason,
+        "score": display,
+        "motivo": "score_suficiente" if accepted else "score_baixo",
         "limiar": bundle["threshold"],
         "termos": _contributions(model, vector, bundle["feature_names"], 5),
     }
