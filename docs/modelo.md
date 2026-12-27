@@ -1,58 +1,85 @@
-# Modelo
+# Usar o Crivo
 
-Crivo 0.3.0. TF-IDF com até 100 mil features e regressão logística.
+Os comandos usam Python 3.12+ e [uv](https://docs.astral.sh/uv/) na raiz
+do repositório. Para testar sem instalar nada, abra a
+[demonstração](https://oyogi.github.io/crivo/) ou os [exemplos](https://oyogi.github.io/crivo/#/exemplos).
 
-| Entrada | Saída |
-|---|---|
-| Texto de uma avaliação | positiva, negativa ou revisar |
+## Modelo do site
 
-Treinado no B2W-Reviews01. Notas 1 e 2 definem a classe negativa; 4 e 5,
-a positiva. Três estrelas fica fora do treino e aparece num diagnóstico
-separado. Só o corpo da avaliação vira feature.
+```bash
+uv run --locked crivo demo
+```
 
-## Uso
+Abra [127.0.0.1:8000](http://127.0.0.1:8000). O comando baixa a
+[versão 0.3.0](https://github.com/oyogi/crivo/releases/tag/v0.3.0) na primeira
+execução e confere o SHA-256 a cada uso. Encerre com Ctrl + C.
 
-`predict` analisa um texto e `serve` abre a interface local. O formulário envia
-apenas o comentário a `/predict`. Depois da classificação, a interface compara
-a nota opcional com a decisão. Uma ou duas estrelas com texto positivo, ou
-quatro ou cinco com texto negativo, geram um aviso. O aviso não muda a classe
-ou o score. Três estrelas e casos de revisão ficam fora dessa comparação.
+Para gerar um arquivo que funciona sem rede e sem Python no computador
+de destino, execute `uv run --locked python scripts/export_demo.py` e abra
+`artifacts/crivo.html`. O arquivo leva o modelo, as fontes e as ilustrações.
+[Como a demonstração foi verificada](verificacao.md#interface).
 
-O gráfico mostra até cinco contribuições calculadas por TF-IDF × coeficiente.
-Quando identifica o trecho correspondente, a interface permite destacá-lo no
-comentário original. O destaque é uma ajuda de leitura. O cálculo continua
-usando os termos normalizados. Sem termos conhecidos, o resultado tem
-`motivo="sem_vocabulario"`, `score=null` e `termos=[]`. Isso evita interpretar
-o intercepto como evidência. Perto do limiar a API mantém a precisão necessária
+## Linha de comando
+
+Depois de baixar o modelo, é possível classificar um texto ou conferir
+indicadores de um lote.
+
+```bash
+uv run --locked crivo predict "O produto chegou quebrado." --model artifacts/release-0.3.0.pkl
+uv run --locked crivo monitor examples/lote.jsonl --model artifacts/release-0.3.0.pkl
+```
+
+O [lote de exemplo](../examples/lote.jsonl) contém um objeto JSON com o campo
+`text` por linha. O monitor lê até 512 avaliações por vez e compara três taxas
+com a referência do teste do modelo.
+
+- Textos encaminhados para revisão.
+- Textos sem termos conhecidos.
+- Textos com até cinco palavras.
+
+O monitor precisa das três taxas de referência no modelo. Se uma linha estiver
+inválida, indica o número sem reproduzir o comentário. Mudanças nessas taxas
+não comprovam perda de acurácia. Para medi-la, são necessários novos rótulos.
+
+## Treinar na B2W
+
+```bash
+uv run --locked crivo download
+uv run --locked crivo train
+uv run --locked crivo serve
+```
+
+O [treino](../src/crivo/train.py) grava `artifacts/model.pkl` e relatórios em
+`artifacts/reports/`. Preserva a versão publicada e os relatórios de `reports/`.
+O desempate no corte do vocabulário [mudou desde a publicação](verificacao.md#treino-local-com-desempate-lexical).
+
+Sem `--model`, os comandos `serve`, `predict` e `monitor` preferem o treino local.
+Se ele estiver ausente, usam a versão publicada já baixada. O nome
+`release-0.3.0.pkl` fica reservado ao arquivo com o SHA-256 da publicação.
+O comando `demo` exige esse conteúdo mesmo ao receber outro caminho.
+Use apenas o [modelo publicado ou um treino local confiável](../SECURITY.md).
+
+## Ler o recibo
+
+Envie o comentário do fone. O score de 0,5078 fica abaixo do limiar de 0,81.
+Selecione “mas da” para localizar “mas dá” na frase original. O gráfico mostra
+os cinco termos de maior contribuição em valor absoluto, ou menos se o texto
+tiver poucos termos conhecidos. Cada contribuição é o valor de TF-IDF do termo
+multiplicado pelo coeficiente da regressão logística.
+
+Troque a nota do tênis para uma estrela e mantenha o elogio. O aviso de
+divergência aparece depois da classificação. Só o texto entra no modelo.
+O formulário local envia apenas o comentário a `/predict`. No GitHub Pages
+o navegador faz todo o cálculo.
+
+Sem termos conhecidos, a resposta traz `motivo="sem_vocabulario"`,
+`score=null` e `termos=[]`. Perto do limiar, a API mantém a precisão necessária
 para justificar a decisão. A tela usa “<” se quatro casas esconderiam a diferença.
 
-A demo atende somente em 127.0.0.1. Ela não grava nem registra avaliações.
-A navegação preserva o texto em memória enquanto a aba está aberta.
-O formulário conta até 10 mil pontos de código e confere o tamanho do JSON
-em UTF-8 antes de enviar. Uma avaliação com muitos emojis pode atingir os
-32 KiB da requisição antes dos 10 mil caracteres. A versão portátil aplica
-os mesmos limites.
+Os rascunhos da tela **Avaliar compra** ficam na memória da aba até recarregar.
+Use as setas para mudar a nota e Ctrl + Enter ou ⌘ + Enter para enviar.
+O servidor local atende apenas em `127.0.0.1` e não grava nem registra textos.
+Há dois limites, de 10 mil pontos de código por comentário e 32 KiB por
+requisição JSON em UTF-8. Um texto com muitos emojis pode atingir os 32 KiB antes de chegar a 10 mil caracteres.
 
-`demo` confere o SHA-256 do arquivo de release em cada execução, inclusive
-com `--model`. Para modelos próprios, use `serve --model caminho.pkl`.
-Sem caminho explícito, `serve`, `monitor` e `predict` preferem o treino em
-`artifacts/model.pkl` e usam a release já baixada se o treino estiver ausente.
-
-`monitor` compara taxa de revisão, ausência de vocabulário e textos curtos
-com a referência do teste. O comando exige as três taxas de referência no
-modelo. Quando o JSONL é inválido, indica a linha sem reproduzir a avaliação.
-Esses sinais não medem acurácia sem novos rótulos.
-
-## Limites
-
-As notas podem discordar do texto. Ironia e opiniões mistas podem receber
-score alto. O corpus é de 2018 e o modelo não foi avaliado em delivery.
-O split não isola autores ou datas. O protocolo é exploratório;
-[detalhes da avaliação](decisoes.md).
-
-O pickle da [release](https://github.com/oyogi/crivo/releases/tag/v0.3.0)
-corresponde ao modelo avaliado. Carregue apenas pickles de origem confiável.
-As versões e o hash estão nos metadados da release.
-
-Código MIT. Corpus, modelo e relatórios derivados: CC BY-NC-SA 4.0.
-[Atribuição](dados.md).
+[Dados e licenças](dados.md) · [Decisões do experimento](decisoes.md) · [Análise de erros](erros.md)

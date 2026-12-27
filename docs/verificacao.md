@@ -1,18 +1,16 @@
 # Verificação
 
-Executado localmente em 28/10/2026, Linux e Python 3.14.8:
+Os [resultados publicados](../reports/resultado.md) correspondem à
+[versão 0.3.0](https://github.com/oyogi/crivo/releases/tag/v0.3.0), treinada
+em Linux com Python 3.14.8. O [registro do treino](../reports/metrics.json)
+inclui versões, parâmetros, contagens e hashes das partições. A
+[comparação por produto](decisoes.md#comparação-com-a-versão-anterior) e a
+[avaliação externa](decisoes.md#avaliação-externa) usam os modelos publicados.
 
-- Ambiente resolvido e sincronizado com `uv sync --locked`.
-- Treino completo com revisão e SHA-256 do B2W conferidos.
-- Partições registradas por contagem e hash das linhas originais em `metrics.json`.
-- Testes de limpeza, isolamento, política, explicações, CLI e HTTP.
-- Integração offline: CSV, treino, seleção, artefato salvo, carregamento e predição.
-- Wheel e sdist construídos com `uv build`; wheel instalado em ambiente isolado.
-- Interface conferida no navegador em desktop e celular, com exemplos reais.
-- Gráficos calculados diretamente dos relatórios, UML renderizado com PlantUML.
-
-A CI confere estilo, testes, build e o pacote instalado em Python 3.12 e 3.14. O histórico de execuções
-fica na [aba Actions](https://github.com/oyogi/crivo/actions).
+A [CI](../.github/workflows/checks.yml) confere estilo, testes, construção
+e instalação do pacote em Python 3.12 e 3.14. Os testes usam dados sintéticos
+e os relatórios do repositório. A verificação com os dados originais é
+separada. [Comandos locais](../CONTRIBUTING.md) · [Histórico da CI](https://github.com/oyogi/crivo/actions).
 
 ## Treino local com desempate lexical
 
@@ -75,8 +73,10 @@ e a [licença dos dados](dados.md).
 
 Com a rede desativada no Chromium, o HTML e a implementação Python deram a
 mesma decisão para os 16.417 textos da validação, os 16.988 do teste B2W e
-os 30.211 da Olist. Os scores de textos com vocabulário coincidiram a quatro
-casas decimais. A implementação de referência continua sendo a de Python.
+os 30.211 da Olist. Também coincidiram os motivos, os termos exibidos em
+ordem, as direções e os pesos. O teste compara scores e pesos com quatro
+casas decimais. Termos com contribuições de mesma magnitude seguem a ordem
+do vocabulário. A implementação de referência continua sendo a de Python.
 Versões diferentes de Unicode no navegador podem afetar a tokenização.
 
 Para repetir a comparação, use Chrome ou Chromium e execute na raiz do projeto

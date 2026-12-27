@@ -6,8 +6,15 @@ build-backend = "setuptools.build_meta"
 name = "crivo-pt"
 version = "0.3.0"
 description = "Classificação de avaliações em português com opção de revisão humana"
+readme = "README.md"
 requires-python = ">=3.12"
 dependencies = ["numpy==2.5.4", "scipy==1.18.1", "scikit-learn==1.9.1"]
+
+[project.urls]
+Homepage = "https://oyogi.github.io/crivo/"
+Repository = "https://github.com/oyogi/crivo"
+Documentation = "https://github.com/oyogi/crivo/blob/main/docs/modelo.md"
+Issues = "https://github.com/oyogi/crivo/issues"
 
 [dependency-groups]
 dev = [
