@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: crivo-pages
   cancel-in-progress: false
 
 jobs:
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f46b9c8c8f90bb15609121ca55eaacbce29d16f7
+          ref: 54c937de92292bec8159128bbbb46e7aa37d7fdd
           persist-credentials: false
       - uses: astral-sh/setup-uv@v6
         with:
@@ -35,11 +35,23 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
+      - name: Aguardar a publicação padrão da branch
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # o Pages também publica a branch vazia e pode sobrescrever a aplicação
+          runs="repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA"
+          pending='.workflow_runs | any(.path == "dynamic/pages/pages-build-deployment" and .status != "completed")'
+          while [ "$(gh api "$runs" --jq "$pending")" = "true" ]; do
+            sleep 3
+          done
       - id: publish
         uses: actions/deploy-pages@v4
