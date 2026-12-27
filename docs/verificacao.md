@@ -13,3 +13,60 @@ Executado localmente em 28/10/2026, Linux e Python 3.14.8:
 
 A CI confere estilo, testes, build e o pacote instalado em Python 3.12 e 3.14. O histórico de execuções
 fica na [aba Actions](https://github.com/oyogi/crivo/actions).
+
+## Treino local com desempate lexical
+
+A versão publicada 0.3.0 usa o vocabulário original. O treino atual conta
+frequências brutas apenas no treino, aplica o mínimo de documentos e resolve
+empates no corte por ordem lexicográfica dos termos normalizados. A regra
+vale para palavras e caracteres. A ponderação sublinear e a
+normalização L2 vêm depois do corte.
+
+Para comparar as execuções em uma CPU compatível com X86_V4, use o mesmo
+ambiente após `uv run crivo download`.
+
+```bash
+OPENBLAS_NUM_THREADS=1 uv run crivo train --artifacts artifacts/padrao
+NPY_DISABLE_CPU_FEATURES=X86_V4 OPENBLAS_NUM_THREADS=1 uv run crivo train --artifacts artifacts/v3
+```
+
+Em Linux, Python 3.14.10, scikit-learn 1.9.1, NumPy 2.5.4 e SciPy 1.18.1,
+os dois treinos produziram o mesmo SHA-256 do vocabulário ordenado
+(`f6f6840c653529f1ac202f47a7e7266cace0a97eb1d5c5c5ec8dee041c2995f7`),
+do modelo e as mesmas métricas. A duração variou. Essa comparação cobre
+as duas configurações testadas.
+
+| Teste B2W | Release 0.3.0 | Treino atual |
+|---|---:|---:|
+| Macro-F1 classificando tudo | 0,9432 | 0,9431 |
+| Limiar escolhido na validação | 0,81 | 0,81 |
+| Aceitos | 15.264 | 15.262 |
+| Erros entre os aceitos | 261 | 261 |
+
+Na avaliação externa da Olist, o treino atual aceitou 25.521 dos 30.211
+textos e errou 990 entre os aceitos. O limiar ficou fixo. Os relatórios
+históricos da release continuam em `reports/`.
+
+## Interface
+
+`uv run python scripts/demo_results.py` confere o corpus e o modelo da release,
+refaz a curva de validação e extrai dos relatórios as contagens usadas na tela.
+A simulação da interface usa apenas a curva da validação. O teste e a Olist
+continuam fixos, mesmo quando o usuário move o controle.
+
+A conferência no Chromium cobre navegação por teclado, cancelamento de
+resultados obsoletos ao editar, exemplos, arredondamento na fronteira,
+ausência de vocabulário e ampliação do texto. O axe-core verifica regras
+automatizáveis de acessibilidade. A avaliação com pessoas que usam leitores
+de tela continua sendo uma etapa separada.
+
+O exportador `scripts/export_demo.py` incorpora o vocabulário, os valores de
+IDF e os coeficientes da versão 0.3.0. O arquivo gerado contém o modelo e
+fica em `artifacts/`, fora do Git. Ao distribuir o HTML, mantenha os créditos
+e a [licença dos dados](dados.md).
+
+Com a rede desativada no Chromium, o HTML e a implementação Python deram a
+mesma decisão para os 16.417 textos da validação, os 16.988 do teste B2W e
+os 30.211 da Olist. Os scores de textos com vocabulário coincidiram a quatro
+casas decimais. A implementação de referência continua sendo a de Python.
+Versões diferentes de Unicode no navegador podem afetar a tokenização.

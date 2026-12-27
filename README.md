@@ -1,13 +1,32 @@
 # Crivo
 
-Classifica avaliações em português como **positiva** ou **negativa**, com
-opção de **revisão**. Roda em CPU, sem serviço externo.
+Analisa avaliações de compras em português e recomenda revisão humana quando
+faltam evidências para decidir. Funciona em CPU e mantém o texto no dispositivo.
 
-![Crivo](docs/images/crivo-desktop.jpg)
+No teste da B2W, a versão 0.3.0 separou **1.724 de 16.988 avaliações para
+revisão** (10,15%). Nesse grupo estavam **536 dos 797 erros** que o modelo
+cometeria se classificasse tudo. Nas outras 15.264 avaliações, o erro foi de
+**1,71%**. O estudo não mediu o acerto dos revisores humanos.
 
-## Rodar
+[Gerar demo portátil](#demo-portátil) · [Como o modelo foi avaliado](docs/decisoes.md)
 
-Python 3.12+ e uv.
+![O Crivo recomenda revisão para uma avaliação com elogio e reclamação. O score de 0,5127 fica abaixo do limiar de 0,81.](docs/images/crivo-desktop.jpg)
+
+[Celular](docs/images/crivo-mobile.jpg) · [Exemplos](docs/images/crivo-exemplos.jpg) · [Resultados e simulador](docs/images/crivo-resultados.jpg)
+
+## Demo portátil
+
+Com Python 3.12+ e [uv](https://docs.astral.sh/uv/), execute na raiz do projeto
+`uv run --locked python scripts/export_demo.py`. O comando baixa e confere o
+modelo publicado e gera um único arquivo, `artifacts/crivo.html`.
+
+Abra o HTML em um navegador moderno. Quem recebe o arquivo pode testar textos,
+comparar exemplos e simular o limiar sem instalar Python e sem internet.
+[Como conferimos a versão portátil](docs/verificacao.md#interface).
+
+## Rodar o servidor local
+
+Com Python 3.12+ e uv instalados, execute
 
 ```bash
 git clone https://github.com/oyogi/crivo.git
@@ -16,23 +35,37 @@ uv sync --locked
 uv run crivo demo
 ```
 
-A demo usa o modelo publicado. Se o repositório for privado, usa a autenticação do `gh`.
+Abra [127.0.0.1:8000](http://127.0.0.1:8000). A primeira execução baixa e
+confere o [modelo 0.3.0](https://github.com/oyogi/crivo/releases/tag/v0.3.0).
+Depois, a interface funciona sem rede.
+
+1. **Analisar** abre uma opinião mista. Edite o texto e use Ctrl + Enter ou ⌘ + Enter.
+2. **Exemplos** permite comparar uma crítica com uma negação difícil. O score mede preferência pela classe e pode ser alto mesmo quando a classificação falha.
+3. **Resultados** compara B2W e Olist. Mova o limiar para 0,80 e observe o limite superior do erro na validação. A simulação preserva a política da demo.
 
 <details>
-<summary>Reproduzir o treino</summary>
+<summary>Treinar e testar o modelo local</summary>
 
 ```bash
 uv run crivo download
 uv run crivo train
+uv run crivo serve
+```
+
+O treino usa `artifacts/model.pkl` e `artifacts/reports/`. A demo usa
+`artifacts/release-0.3.0.pkl`. A aba Resultados sempre descreve a release.
+A seleção do vocabulário agora desempata por ordem alfabética. Por isso, um
+novo treino pode diferir da versão publicada. [Conferência do treino](docs/verificacao.md).
+
+```bash
+uv run crivo predict "O produto chegou quebrado."
+uv run crivo monitor examples/lote.jsonl
+uv run pytest -q
 ```
 
 </details>
 
-Abra `http://127.0.0.1:8000`. Exemplos em `/exemplos`.
-Testes: `uv run pytest -q`.
-[Modelo treinado](https://github.com/oyogi/crivo/releases/tag/v0.3.0).
-
-## Resultados
+## Resultados publicados
 
 Mesmo teste com 16.988 avaliações, de produtos separados do treino.
 O baseline de classe majoritária tem macro-F1 de 0,4144.
@@ -57,18 +90,18 @@ na atual**, na mesma máquina, sem HTTP. [Ambiente e reprodução](docs/desempen
 
 ## Decisões
 
-- **TF-IDF + regressão logística:** treino rápido e pesos inspecionáveis.
-- **Trigramas:** venceram seis configurações na validação. Só aumentar o
-  vocabulário ou adicionar caracteres não ajudou.
-- **Divisão por produto:** treino e teste usam produtos diferentes.
-- **Limiar de revisão:** reduz erros automáticos, mantendo a cobertura visível.
+- **TF-IDF e regressão logística** permitem treinar em CPU e inspecionar o peso de cada termo.
+- **Trigramas** obtiveram o maior macro-F1 entre seis configurações na validação.
+- **Dividir por produto** mantém os produtos do teste fora do treino.
+- **Pedir revisão** reduz os erros automáticos e exige que uma pessoa leia parte das avaliações.
 
-As notas definem as classes: 1 e 2 são negativas; 4 e 5, positivas.
-Três estrelas fica fora do treino. A avaliação é exploratória.
+As notas 1 e 2 definem a classe negativa. As notas 4 e 5 definem a positiva.
+Avaliações de três estrelas ficam fora do treino. A avaliação é exploratória.
 
 [Protocolo](docs/decisoes.md) · [Métricas](reports/metrics.json)
 · [UML](docs/architecture.svg) · [diagrams.uml](docs/diagrams.uml)
 
-Dados: [B2W-Reviews01](https://github.com/americanas-tech/b2w-reviews01), de
-Real, Oshiro e Mafra / B2W Digital, e [Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce).
-Ambos CC BY-NC-SA 4.0. Código MIT.
+Usamos dados da [B2W-Reviews01](https://github.com/americanas-tech/b2w-reviews01), de
+Real, Oshiro e Mafra / B2W Digital, e da [Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce).
+Dados, modelos e relatórios derivados sob CC BY-NC-SA 4.0. Código MIT.
+[Fontes tipográficas e licenças](docs/fontes.md).

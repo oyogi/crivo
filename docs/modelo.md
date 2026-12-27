@@ -12,8 +12,21 @@ separado. Só o corpo da avaliação vira feature.
 
 ## Uso
 
-`predict` analisa um texto; `serve` abre a interface local. Os pesos dos
-termos ficam em “Ver análise”. O servidor não persiste os textos enviados.
+`predict` analisa um texto; `serve` abre a interface local. O gráfico
+mostra até cinco contribuições calculadas por TF-IDF × coeficiente. Os sinais
+também aparecem em texto. Sem termos conhecidos, o resultado tem
+`motivo="sem_vocabulario"`, `score=null` e `termos=[]`. Isso evita interpretar
+o intercepto como evidência. Perto do limiar a API mantém a precisão necessária
+para justificar a decisão. A tela usa “<” se quatro casas esconderiam a diferença.
+
+A demo atende somente em 127.0.0.1. Ela não grava nem registra avaliações.
+A navegação preserva o texto em memória enquanto a aba está aberta.
+O limite é de 10 mil pontos de código e 32 KiB por requisição JSON.
+
+`demo` confere o SHA-256 do arquivo de release em cada execução, inclusive
+com `--model`. Para modelos próprios, use `serve --model caminho.pkl`.
+Sem caminho explícito, `serve`, `monitor` e `predict` preferem o treino em
+`artifacts/model.pkl` e usam a release já baixada se o treino estiver ausente.
 
 `monitor` compara taxa de revisão, ausência de vocabulário e textos curtos
 com a referência do teste. Esses sinais não medem acurácia sem novos rótulos.

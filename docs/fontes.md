@@ -16,3 +16,14 @@ Os exemplos da página `/exemplos` vêm do
 A contagem inclui o cabeçalho. Os textos são exibidos sem alteração.
 
 Real, Oshiro e Mafra / B2W Digital. CC BY-NC-SA 4.0.
+
+Os dois exemplos adicionais, “Não é ruim.” e “😍😍😍”, são casos de teste
+escritos para a interface. O primeiro expõe um limite da classificação por
+sequências de palavras. O segundo não contém termos do vocabulário.
+
+## Tipografia
+
+A interface inclui os arquivos WOFF2 latinos de [Newsreader](../src/crivo/fonts/newsreader-LICENSE.txt)
+e [Public Sans](../src/crivo/fonts/public-sans-LICENSE.txt), distribuídos pelo
+Fontsource 6.0.0 sob SIL Open Font License 1.1. O navegador carrega as
+fontes diretamente da demo local.

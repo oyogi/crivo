@@ -47,7 +47,7 @@ O novo modelo corrige 84 erros e introduz 52: saldo de 32 a menos.
 O bootstrap pareado por produto, com 2.000 réplicas e semente 42, dá intervalo
 percentil de 95% para o ganho de acurácia entre 0,051 e 0,330 ponto percentual.
 Esse intervalo descreve o teste conhecido, sem transformar a exploração em
-avaliação confirmatória. Reprodução: `uv run python scripts/compare.py --baseline modelo-antigo.pkl`.
+avaliação confirmatória. Reprodução: `uv run python scripts/compare.py --baseline modelo-antigo.pkl --model artifacts/release-0.3.0.pkl`.
 
 A Olist foi reservada para avaliação externa depois da seleção no B2W.
 Removi comentários vazios, duplicatas, conflitos, três estrelas e textos que
@@ -55,6 +55,16 @@ aparecem em qualquer partição do B2W bruto. Restaram 30.211 comentários.
 Não houve treino ou ajuste de limiar na Olist. O erro seletivo externo é 3,88%,
 com cobertura de 84,50%. O desempenho menor que no B2W expõe a mudança de fonte.
 
-Reprodução: `uv run python scripts/evaluate_olist.py --download`.
+Para avaliar a release, execute `uv run crivo download` e `uv run crivo demo`
+uma vez. Encerre a demo antes de rodar o comando abaixo.
+
+```bash
+uv run python scripts/evaluate_olist.py --download --model artifacts/release-0.3.0.pkl
+```
+
+A saída fica em `artifacts/reports/external_olist.json`. Para incluir a versão
+0.2, passe também `--baseline artifacts/baseline.pkl`. O arquivo em `reports/`
+registra a comparação original e fica preservado.
+
 A medição de tempo está em `scripts/benchmark.py`: 500 predições completas,
 200 textos do teste, aquecimento de dez chamadas, sem incluir carga ou HTTP.

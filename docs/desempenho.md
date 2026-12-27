@@ -17,12 +17,12 @@ A comparação troca também o modelo, como no uso das duas versões.
 
 ## Reproduzir
 
-Depois de baixar o corpus com `uv run crivo download`:
+Baixe o corpus com `uv run crivo download` e execute `uv run crivo demo` uma vez para obter a release. Encerre a demo antes de medir.
 
 ```bash
 gh release download v0.2.0 --repo oyogi/crivo --pattern model.pkl --output artifacts/baseline.pkl
 OPENBLAS_NUM_THREADS=1 uv run python scripts/benchmark.py --engine legacy --model artifacts/baseline.pkl --output artifacts/benchmark-legacy.json
-OPENBLAS_NUM_THREADS=1 uv run python scripts/benchmark.py --model artifacts/model.pkl --output artifacts/benchmark-current.json
+OPENBLAS_NUM_THREADS=1 uv run python scripts/benchmark.py --model artifacts/release-0.3.0.pkl --output artifacts/benchmark-current.json
 ```
 
 Os tempos variam entre máquinas e execuções. A medição original da versão 0.3
