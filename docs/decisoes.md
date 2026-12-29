@@ -76,12 +76,12 @@ conflitos, três estrelas e textos presentes em qualquer partição da B2W bruta
 Restaram 30.211 comentários. Com o modelo e o limiar mantidos, o erro subiu
 para 3,88% entre os 84,50% classificados automaticamente.
 
-Para avaliar a versão publicada, execute os comandos na raiz do repositório.
-O segundo baixa e confere o modelo usado no site.
+Para avaliar a versão publicada, baixe a base B2W e o modelo usado no site.
+O último comando obtém o arquivo da Olist e calcula as métricas externas.
 
 ```bash
 uv run --locked crivo download
-uv run --locked python scripts/export_demo.py
+uv run --locked crivo download --model
 uv run --locked python scripts/evaluate_olist.py --download --model artifacts/release-0.3.0.pkl
 ```
 

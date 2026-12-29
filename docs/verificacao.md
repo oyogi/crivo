@@ -12,6 +12,23 @@ e instalação do pacote em Python 3.12 e 3.14. Os testes usam dados sintéticos
 e os relatórios do repositório. A verificação com os dados originais é
 separada. [Comandos locais](../CONTRIBUTING.md) · [Histórico da CI](https://github.com/oyogi/crivo/actions).
 
+## Conferir os resultados do site
+
+Um comando na raiz do repositório reproduz a tabela do README com o modelo publicado.
+
+```bash
+uv run --locked python scripts/check_release.py --download --olist
+```
+
+O [script](../scripts/check_release.py) baixa o modelo publicado e as bases
+originais se estiverem ausentes. Confere os arquivos, a limpeza e as partições
+antes de recalcular as métricas de teste com o limiar publicado. Se as métricas
+divergirem dos relatórios, o comando identifica o campo e termina com erro.
+O treino local e os arquivos de `reports/` ficam intactos.
+
+Sem `--olist`, a verificação cobre apenas a B2W. Se os arquivos já estiverem
+disponíveis, retire `--download` para executar sem rede.
+
 ## Treino local com desempate lexical
 
 A versão publicada 0.3.0 usa o vocabulário original. O treino atual conta
@@ -62,6 +79,9 @@ teclado, retirada da nota, recuperação de texto, emojis, cancelamento,
 realce de termos e o conteúdo da requisição HTTP. Também verifica o limite
 em bytes, o aviso de divergência, o arredondamento na fronteira, a ausência
 de vocabulário e o texto ampliado a 200% em telas de 320 e 1.366 pixels.
+Os testes do servidor local e do HTML portátil cobrem a comparação entre
+duas versões de um comentário, a mudança isolada da nota, o início de uma
+nova avaliação e a restauração da tela ao navegar pelo histórico.
 
 O axe-core confere regras automatizáveis de acessibilidade. A avaliação
 com pessoas que usam leitores de tela continua sendo uma etapa separada.
@@ -73,7 +93,7 @@ e a [licença dos dados](dados.md).
 
 Com a rede desativada no Chromium, o HTML e a implementação Python deram a
 mesma decisão para os 16.417 textos da validação, os 16.988 do teste B2W e
-os 30.211 da Olist. Também coincidiram os motivos, os termos exibidos em
+os 30.211 da Olist. Também coincidiram os motivos, os termos normalizados em
 ordem, as direções e os pesos. O teste compara scores e pesos com quatro
 casas decimais. Termos com contribuições de mesma magnitude seguem a ordem
 do vocabulário. A implementação de referência continua sendo a de Python.

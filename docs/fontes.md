@@ -1,8 +1,9 @@
 # Exemplos e capturas
 
 As capturas mostram o Crivo em execução no [computador](images/crivo-desktop.jpg)
-e no [celular](images/crivo-mobile.jpg), com a [análise do fone](images/crivo-recibo.jpg)
-e a [lista de exemplos](images/crivo-exemplos.jpg). Os gráficos são gerados por
+e no [celular](images/crivo-mobile.jpg), com a [análise do fone](images/crivo-recibo.jpg),
+a [comparação após a edição](images/crivo-comparacao.jpg) e a
+[lista de exemplos](images/crivo-exemplos.jpg). Os gráficos são gerados por
 `scripts/figures.py` a partir dos relatórios. O diagrama é renderizado de
 `diagrams.uml` com PlantUML.
 
