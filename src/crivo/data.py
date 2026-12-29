@@ -117,3 +117,10 @@ def partition(reviews: list[Review]) -> dict[str, list[Review]]:
         else:
             parts[split].append(item)
     return parts
+
+
+def split_row_hashes(parts: dict[str, list[Review]]) -> dict[str, str]:
+    return {
+        key: hashlib.sha256("\n".join(str(r.row) for r in rows).encode()).hexdigest()
+        for key, rows in parts.items()
+    }

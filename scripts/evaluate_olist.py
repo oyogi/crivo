@@ -15,8 +15,7 @@ import numpy as np
 from crivo.artifacts import LOCAL_REPORTS, default_model
 from crivo.data import SOURCE_SHA256 as B2W_SHA256
 from crivo.data import normalize, sha256
-from crivo.model import policy_metrics, score_texts
-from crivo.train import classification_metrics, load_bundle, write_json
+from crivo.train import evaluate, write_json
 
 SOURCE_PAGE = "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce"
 SOURCE_URL = "https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce?datasetVersionNumber=2"
@@ -106,17 +105,6 @@ def load_external(csv_path: Path, b2w_path: Path) -> tuple[list[str], np.ndarray
         np.array([label for _, label in binary]),
         dict(counts),
     )
-
-
-def evaluate(model_path: Path, texts: list[str], labels: np.ndarray) -> dict:
-    bundle = load_bundle(model_path)
-    probabilities, known = score_texts(bundle["model"], texts)
-    return {
-        "model_sha256": sha256(model_path),
-        "threshold": bundle["threshold"],
-        "forced": classification_metrics(labels, probabilities >= 0.5),
-        "policy": policy_metrics(labels, probabilities, known, bundle["threshold"]),
-    }
 
 
 def run(

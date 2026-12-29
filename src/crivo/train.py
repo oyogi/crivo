@@ -17,7 +17,14 @@ from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, recall_s
 from sklearn.pipeline import Pipeline
 
 from .artifacts import model_bytes
-from .data import SOURCE_REVISION, SOURCE_SHA256, partition, prepare, sha256
+from .data import (
+    SOURCE_REVISION,
+    SOURCE_SHA256,
+    partition,
+    prepare,
+    sha256,
+    split_row_hashes,
+)
 from .model import (
     DEFAULT_TARGET_ERROR,
     MODEL_CANDIDATES,
@@ -28,6 +35,7 @@ from .model import (
     score_texts,
     select_threshold,
     signal_rates,
+    valid_threshold,
     word_count,
 )
 
@@ -158,12 +166,7 @@ def run(
         "source_sha256": SOURCE_SHA256,
         "cleaning": cleaning,
         "splits": split_summary,
-        "split_row_sha256": {
-            key: hashlib.sha256(
-                "\n".join(str(r.row) for r in rows).encode()
-            ).hexdigest()
-            for key, rows in parts.items()
-        },
+        "split_row_sha256": split_row_hashes(parts),
         "experiments": experiments,
         "selected_C": model["classifier"].C,
         "target_error": target_error,
@@ -319,12 +322,7 @@ def load_bundle(path: Path) -> dict:
             "versão de scikit-learn diferente da usada no treino; retreine o modelo"
         )
     threshold, model = bundle["threshold"], bundle["model"]
-    if (
-        isinstance(threshold, bool)
-        or not isinstance(threshold, (int, float))
-        or not (0.5 <= threshold <= 1 or threshold == REVIEW_ALL_THRESHOLD)
-        or not isinstance(model, Pipeline)
-    ):
+    if not valid_threshold(threshold) or not isinstance(model, Pipeline):
         raise ValueError(mensagem)
     steps = model.named_steps
     features, classifier = steps.get("tfidf"), steps.get("classifier")
@@ -337,8 +335,27 @@ def load_bundle(path: Path) -> dict:
     ):
         raise ValueError(mensagem)
     try:
-        classifier.predict_proba(features.transform([""]))
+        empty = features.transform([""])
+        if (
+            classifier.coef_.shape != (1, empty.shape[1])
+            or classifier.intercept_.shape != (1,)
+            or not np.isfinite(classifier.coef_).all()
+            or not np.isfinite(classifier.intercept_).all()
+        ):
+            raise ValueError(mensagem)
+        classifier.predict_proba(empty)
     except (AttributeError, TypeError, ValueError) as error:
         raise ValueError(mensagem) from error
     bundle.pop("feature_names", None)
     return bundle
+
+
+def evaluate(model_path: Path, texts: list[str], labels: np.ndarray) -> dict:
+    bundle = load_bundle(model_path)
+    probabilities, known = score_texts(bundle["model"], texts)
+    return {
+        "model_sha256": sha256(model_path),
+        "threshold": bundle["threshold"],
+        "forced": classification_metrics(labels, probabilities >= 0.5),
+        "policy": policy_metrics(labels, probabilities, known, bundle["threshold"]),
+    }
