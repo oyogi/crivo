@@ -2,6 +2,7 @@
 
 import json
 import pickle
+import shutil
 import subprocess
 import sys
 from importlib.resources import files
@@ -18,6 +19,14 @@ for asset in ASSETS:
 assert "@@" not in render_page()
 
 with TemporaryDirectory() as directory:
+    cli = shutil.which("crivo", path=str(Path(sys.executable).parent))
+    assert cli, "o wheel precisa instalar o comando crivo"
+    help_text = subprocess.check_output(
+        [sys.executable, "-m", "crivo", "download", "--help"],
+        cwd=directory,
+        text=True,
+    )
+    assert "--model" in help_text and "--csv" in help_text
     path = Path(directory) / "model.pkl"
     model = build_model().fit(
         ["ótimo produto recomendo"] * 3 + ["péssimo produto quebrado"] * 3,
@@ -30,9 +39,7 @@ with TemporaryDirectory() as directory:
         )
     output = subprocess.check_output(
         [
-            sys.executable,
-            "-m",
-            "crivo",
+            cli,
             "predict",
             "ótimo recomendo",
             "--model",

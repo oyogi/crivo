@@ -39,6 +39,7 @@ def check_shop(page):
     expect(page.get_by_text("Pular para o conteúdo")).to_be_focused()
     page.keyboard.press("Enter")
     expect(page.locator("main")).to_be_focused()
+    assert page.evaluate("history.state") == {"key": "fone"}
     for trigger, dialog in [("#help", "#about"), ("#zoom", "#lightbox")]:
         page.locator(trigger).click()
         expect(page.locator(dialog)).to_be_visible()
@@ -61,6 +62,10 @@ def check_shop(page):
     expect(field).to_be_focused()
     expect(page.locator("#submit")).to_be_disabled()
     expect(page.locator("#rating-name")).to_have_text("Boa")
+    page.locator('[data-item="tenis"]').click()
+    expect(page.locator("#clear")).to_have_text("Limpar exemplo")
+    page.locator('[data-item="fone"]').click()
+    expect(field).to_have_value("")
     page.get_by_role("button", name="Desfazer").click()
     expect(field).to_have_value("rascunho")
     page.get_by_role("button", name="Retirar nota").press("Enter")
@@ -92,8 +97,9 @@ def check_shop(page):
     assert req.value.post_data_json == {"text": "produto ótimo"}
     expect(page.locator("#decision")).to_have_text("Avaliação positiva")
     expect(page.locator("#conflict")).to_contain_text("1 estrela")
-    page.get_by_role("button", name="otimo", exact=True).click()
+    page.get_by_role("button", name="ótimo", exact=True).click()
     expect(page.locator("#review-copy mark")).to_have_text("ótimo")
+    expect(page.locator("#term-hint")).to_contain_text("“otimo”")
     page.locator("#edit").click()
     expect(field).to_be_focused()
     expect(field).to_have_value("produto ótimo")
@@ -118,6 +124,86 @@ def check_shop(page):
     expect(page.locator("#sources ul")).to_be_visible()
     page.go_back()
     expect(field).to_have_value("rascunho")
+
+
+def check_history(page):
+    # o mesmo produto pode ter um rascunho e um exemplo independentes
+    field = page.locator("#text")
+    field.fill("rascunho pessoal")
+    rating = page.get_by_role("radio", name="4 estrelas, boa")
+    rating.check()
+    requests = []
+
+    def capture(request):
+        if request.method == "POST":
+            requests.append(request.url)
+
+    page.on("request", capture)
+    page.get_by_role("link", name="Exemplos").click()
+    page.get_by_role("button", name="Nota 3").click()
+    trigger = page.get_by_role("button", name="Analisar fone sem fio Onda")
+    trigger.press("Enter")
+    sample = page.locator("#fone blockquote").text_content()
+    expect(page.locator("#review-copy")).to_have_text(sample)
+    sent = len(requests)
+    page.go_back()
+    expect(trigger).to_be_focused()
+    page.go_back()
+    expect(field).to_have_value("rascunho pessoal")
+    expect(rating).to_be_checked()
+    assert page.evaluate("history.state") == {"key": "fone"}
+    page.go_forward()
+    page.go_forward()
+    expect(page.locator("#decision")).to_be_focused()
+    expect(page.locator("#review-copy")).to_have_text(sample)
+    assert len(requests) == sent
+    page.remove_listener("request", capture)
+    page.get_by_role("link", name="Avaliar compra").click()
+    expect(field).to_have_value("rascunho pessoal")
+
+
+def check_comparison(page, axe=None):
+    field = page.locator("#text")
+    submit = page.locator("#submit")
+    edit = page.locator("#edit")
+    summary = page.locator("#comparison summary")
+    field.fill("produto ótimo")
+    page.get_by_role("radio", name="5 estrelas, excelente").check()
+    submit.click()
+    expect(page.locator("#decision")).to_have_text("Avaliação positiva")
+    expect(summary).to_be_hidden()
+    edit.click()
+    field.fill("produto péssimo")
+    submit.click()
+    summary.press("Enter")
+    expect(page.locator("#before-decision")).to_contain_text("Positiva")
+    expect(page.locator("#after-decision")).to_contain_text("Negativa")
+    expect(page.locator("#before-text")).to_have_text("produto ótimo")
+    expect(page.locator("#after-text")).to_have_text("produto péssimo")
+    expect(page.locator("#same-comment")).to_be_hidden()
+    audit(page, axe)
+    edit.click()
+    page.get_by_role("radio", name="1 estrela, péssima").check()
+    submit.click()
+    summary.click()
+    expect(page.locator("#same-comment")).to_be_visible()
+    expect(page.locator("#before-text")).to_have_text("5 estrelas")
+    expect(page.locator("#after-text")).to_have_text("1 estrela")
+    before = page.locator("#before-decision").text_content()
+    expect(page.locator("#after-decision")).to_have_text(before)
+    page.locator('[data-item="tenis"]').click()
+    page.locator('[data-item="fone"]').click()
+    field.fill("😍😍😍")
+    submit.click()
+    summary.click()
+    expect(page.locator("#before-text")).to_have_text("produto péssimo")
+    expect(page.locator("#after-decision")).to_have_text("Revisão · Sem score")
+    page.locator("#new-review").click()
+    field.fill("produto ótimo")
+    submit.click()
+    expect(page.locator("#decision")).to_have_text("Avaliação positiva")
+    expect(summary).to_be_hidden()
+    expect(page.locator("#before-text")).to_be_empty()
 
 
 def check_requests(page):
@@ -239,9 +325,8 @@ def check_portable(page, texts, labels):
     page.reload()
     expect(page.locator("#samples")).to_be_visible()
     page.get_by_role("link", name="Avaliar compra").click()
-    page.locator("#text").fill("produto ótimo")
-    page.locator("#submit").click()
-    expect(page.locator("#decision")).to_have_text("Avaliação positiva")
+    check_history(page)
+    check_comparison(page)
     assert requests == [site, site]
 
 
@@ -268,7 +353,10 @@ def main():
                 url = f"http://127.0.0.1:{server.server_port}"
                 page.goto(url)
                 check_shop(page)
+                check_history(page)
                 check_requests(page)
+                page.goto(url)
+                check_comparison(page, axe)
                 check_layout(page, url, axe)
                 portable = browser.new_page(offline=True, locale="pt-BR")
                 portable.on("pageerror", lambda error: errors.append(str(error)))

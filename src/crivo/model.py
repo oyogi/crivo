@@ -157,10 +157,40 @@ def wilson_upper(errors: int, total: int) -> float:
     ) / (1 + z * z / total)
 
 
+def valid_threshold(value) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and (0.5 <= value <= 1 or value == REVIEW_ALL_THRESHOLD)
+    )
+
+
 def policy_metrics(labels, probabilities, known, threshold: float) -> dict:
+    if not valid_threshold(threshold):
+        raise ValueError("limiar inválido para a política de revisão")
     labels = np.asarray(labels)
     probabilities = np.asarray(probabilities)
-    accepted = np.asarray(known, dtype=bool) & (
+    known = np.asarray(known)
+    # uma coluna (n, 1) combinada com um vetor (n,) geraria n × n decisões
+    if (
+        labels.ndim != 1
+        or labels.shape != probabilities.shape
+        or labels.shape != known.shape
+    ):
+        raise ValueError(
+            "rótulos, probabilidades e presença de vocabulário "
+            "precisam ser vetores do mesmo tamanho"
+        )
+    if not ((labels == 0) | (labels == 1)).all():
+        raise ValueError("os rótulos precisam ser 0 ou 1")
+    if not ((known == 0) | (known == 1)).all():
+        raise ValueError("a presença de vocabulário precisa ser um indicador binário")
+    if (
+        probabilities.dtype.kind not in "iuf"
+        or not ((probabilities >= 0) & (probabilities <= 1)).all()
+    ):
+        raise ValueError("as probabilidades precisam estar entre 0 e 1")
+    accepted = known.astype(bool, copy=False) & (
         np.maximum(probabilities, 1 - probabilities) >= threshold
     )
     count = int(accepted.sum())

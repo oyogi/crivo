@@ -19,9 +19,7 @@ const encoder = new TextEncoder();
 const shop = document.querySelector(".checkout");
 let lastProduct = items[0].dataset.item;
 let request = null;
-let item = null;
-let example = false;
-let removedText = "";
+let draft;
 
 function fromSource(id) {
   const article = get(id);
@@ -42,13 +40,13 @@ function paintStars(n) {
 }
 
 function updateButtons() {
-  const sample = fromSource(item);
+  const sample = fromSource(draft.id);
   clear.textContent =
     field.value === sample.text && rating() === sample.rating
       ? "Limpar exemplo"
       : field.value
         ? "Limpar texto"
-        : removedText
+        : draft.removedText
           ? "Desfazer"
           : "Usar exemplo";
   get("unrate").hidden = !rating();
@@ -68,7 +66,7 @@ function cancel() {
 function edit() {
   cancel();
   get("announcement").textContent = "";
-  if (field.value) removedText = "";
+  if (field.value) draft.removedText = "";
   const count = Array.from(field.value).length;
   const max = limit.toLocaleString("pt-BR");
   get("count").textContent = count.toLocaleString("pt-BR") + " / " + max;
@@ -80,7 +78,8 @@ function edit() {
   field.setAttribute("aria-invalid", String(Boolean(message)));
   error.hidden = !message;
   error.textContent = message;
-  if (!example) drafts.set(item, { text: field.value, rating: rating() });
+  draft.text = field.value;
+  draft.rating = rating();
   paintStars(rating());
   updateButtons();
 }
@@ -93,17 +92,25 @@ function fill({ text, rating }) {
   edit();
 }
 
-function compose() {
+function compose(restore = false) {
+  if (draft.receipt && !restore) {
+    draft.previous = { text: draft.text, rating: draft.rating, data: draft.receipt };
+    draft.receipt = null;
+  }
   result.hidden = true;
   form.hidden = false;
   get("analysis").open = false;
   closeReactions();
 }
 
-function choose(id, sample = false) {
-  removedText = "";
-  item = id;
-  example = sample;
+function choose(id, sample = false, restore = false) {
+  const key = sample ? "example:" + id : id;
+  if (!drafts.has(key) || (sample && !restore)) {
+    drafts.set(key, { key, id, sample, ...fromSource(id), removedText: "" });
+  }
+  draft = drafts.get(key);
+  // só o identificador público vai para o histórico, nunca o comentário ou a nota
+  if (!restore && currentPage() === "/") history.replaceState({ key }, "");
   const article = get(id);
   const product = items.find((button) => button.dataset.item === id);
   const name = article.querySelector("h2").textContent;
@@ -122,18 +129,21 @@ function choose(id, sample = false) {
   for (const button of items) {
     button.setAttribute("aria-pressed", String(button === product));
   }
-  compose();
-  fill(sample ? fromSource(id) : drafts.get(id) || fromSource(id));
+  compose(restore);
+  fill(draft);
+  if (draft.receipt) showResult(draft.receipt);
 }
 
 function showResult(data) {
-  const note = get(item).querySelector("[data-note]");
+  const note = get(draft.id).querySelector("[data-note]");
   renderReceipt(data, {
     text: field.value,
     rating: rating(),
+    previous: draft.previous,
     order: get("order-number").textContent,
-    note: field.value === fromSource(item).text ? note?.textContent : "",
+    note: field.value === fromSource(draft.id).text ? note?.textContent : "",
   });
+  draft.receipt = data;
   form.hidden = true;
   result.hidden = false;
   if (result.closest("[hidden]")) return;
@@ -145,6 +155,7 @@ function showResult(data) {
     get("reason").textContent,
     get("conflict").textContent,
     get("case-note").textContent,
+    get("comparison").hidden ? "" : "Você pode comparar com a versão anterior.",
   ].join(" ");
 }
 
@@ -194,14 +205,14 @@ form.addEventListener("submit", (event) => {
 field.addEventListener("input", edit);
 clear.addEventListener("click", () => {
   if (field.value) {
-    const initial = fromSource(item);
+    const initial = fromSource(draft.id);
     const untouched = field.value === initial.text && rating() === initial.rating;
-    removedText = untouched ? "" : field.value;
+    draft.removedText = untouched ? "" : field.value;
     fill({ text: "", rating: untouched ? 0 : rating() });
-  } else if (removedText) {
-    fill({ text: removedText, rating: rating() });
+  } else if (draft.removedText) {
+    fill({ text: draft.removedText, rating: rating() });
   } else {
-    const sample = fromSource(item);
+    const sample = fromSource(draft.id);
     fill({ text: sample.text, rating: rating() || sample.rating });
   }
   field.focus();
@@ -268,6 +279,7 @@ get("edit").addEventListener("click", () => {
 });
 get("new-review").addEventListener("click", () => {
   compose();
+  draft.previous = null;
   fill({ text: "", rating: 0 });
   field.focus();
 });
@@ -338,16 +350,17 @@ function currentPage() {
 }
 
 function goTo(path) {
-  if (currentPage() !== path) history.pushState(null, "", portable ? "#" + path : path);
+  if (currentPage() !== path) {
+    const state = path === "/" ? { key: draft.key } : null;
+    history.pushState(state, "", portable ? "#" + path : path);
+  }
   navigate(path);
 }
 
-if (portable) {
-  document.querySelector(".skip").addEventListener("click", (event) => {
-    event.preventDefault();
-    get("main").focus();
-  });
-}
+document.querySelector(".skip").addEventListener("click", (event) => {
+  event.preventDefault();
+  get("main").focus();
+});
 for (const link of document.querySelectorAll("[data-page]")) {
   const path = link.getAttribute("href");
   link.dataset.page = path;
@@ -356,7 +369,7 @@ for (const link of document.querySelectorAll("[data-page]")) {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (path === "/") {
-      if (example) choose(lastProduct);
+      if (draft.sample) choose(lastProduct);
       else compose();
     }
     goTo(path);
@@ -387,5 +400,12 @@ for (const article of document.querySelectorAll("#samples article")) {
   article.prepend(image);
 }
 choose(lastProduct);
-window.addEventListener("popstate", () => navigate(currentPage()));
+window.addEventListener("popstate", ({ state }) => {
+  const path = currentPage();
+  navigate(path);
+  const saved = drafts.get(state?.key);
+  if (path === "/" && saved) choose(saved.id, saved.sample, true);
+  if (path === "/exemplos" && draft.sample)
+    get(draft.id).querySelector("[data-use]").focus();
+});
 navigate(currentPage(), false);

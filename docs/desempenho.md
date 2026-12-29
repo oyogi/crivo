@@ -23,7 +23,7 @@ antes de carregar o arquivo.
 
 ```bash
 uv run --locked crivo download
-uv run --locked python scripts/export_demo.py
+uv run --locked crivo download --model
 gh release download v0.2.0 --repo oyogi/crivo --pattern model.pkl --output artifacts/baseline.pkl
 echo 'a2268c3a6846d6236ed3292a88aeaeca9ca60ecb24fe08f36a6de81aad87f56c  artifacts/baseline.pkl' | sha256sum -c -
 ```

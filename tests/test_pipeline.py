@@ -2,6 +2,7 @@
 
 import csv
 import json
+from pathlib import Path
 
 import pytest
 
@@ -64,3 +65,41 @@ def test_report_when_no_threshold_meets_target(tmp_path, source):
     assert "nenhum limiar elegível" in report
     assert "sem decisões automáticas" in report
     assert "0,15%" in report
+
+
+def test_release_check_uses_frozen_model_and_preserves_reports(
+    tmp_path, source, monkeypatch
+):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    import check_release
+
+    artifacts, reports = tmp_path / "artifacts", tmp_path / "reports"
+    trained = train.run(source, artifacts, reports)
+    monkeypatch.setattr(check_release, "REPORTS", reports)
+    monkeypatch.setattr(check_release, "B2W", source)
+    monkeypatch.setattr(check_release, "SOURCE_SHA256", sha256(source))
+    monkeypatch.setattr(check_release, "RELEASE_MODEL", artifacts / "model.pkl")
+    monkeypatch.setattr(check_release, "MODEL_SHA256", trained["model_sha256"])
+    before = {path.name: sha256(path) for path in reports.iterdir()}
+    result = check_release.check_b2w()
+    assert f"{trained['splits']['test']['rows']} avaliações" in result
+    assert "Erros na fila de revisão" in result
+    assert before == {path.name: sha256(path) for path in reports.iterdir()}
+    monkeypatch.setattr(check_release, "split_row_hashes", lambda _: {})
+    with pytest.raises(ValueError, match="partições"):
+        check_release.check_b2w()
+
+
+@pytest.mark.parametrize("field", ["model_sha256", "threshold", "forced", "policy"])
+def test_release_check_rejects_drift(field, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    import check_release
+
+    expected = {
+        "model_sha256": "fixture",
+        "threshold": 0.81,
+        "forced": {},
+        "policy": {},
+    }
+    with pytest.raises(ValueError, match=field):
+        check_release.summary("B2W", {**expected, field: None}, expected)

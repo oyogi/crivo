@@ -1,10 +1,13 @@
 """requisições em memória para testar a demo sem abrir porta nem baixar dados."""
 
+import errno
 import io
 import json
+from unittest.mock import MagicMock
 
 import pytest
 
+from crivo import web
 from crivo.model import build_model
 from crivo.web import MAX_BODY_BYTES, make_handler, render_page
 
@@ -217,3 +220,26 @@ def test_shared_stylesheet_is_served(handler):
     assert b"text/css; charset=utf-8" in headers
     assert b"style-src 'self'" in headers
     assert b".shell" in response
+
+
+def test_busy_port_suggests_dynamic_port(monkeypatch):
+    server = MagicMock(side_effect=OSError(errno.EADDRINUSE, "Address already in use"))
+    monkeypatch.setattr(web, "ThreadingHTTPServer", server)
+    with pytest.raises(ValueError, match="8000.*--port 0"):
+        web.serve({}, 8000)
+
+
+def test_dynamic_port_announced_before_serving(monkeypatch):
+    output = io.BytesIO()
+    stream = io.TextIOWrapper(output, encoding="utf-8")
+    monkeypatch.setattr("sys.stdout", stream)
+    server = MagicMock()
+    server.server_port = 43210
+    monkeypatch.setattr(web, "ThreadingHTTPServer", lambda address, handler: server)
+
+    def check_address():
+        assert b"http://127.0.0.1:43210" in output.getvalue()
+
+    server.serve_forever.side_effect = check_address
+    web.serve({}, 0)
+    server.serve_forever.assert_called_once_with()

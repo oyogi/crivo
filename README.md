@@ -13,12 +13,14 @@
 
 </div>
 
-O Crivo lê avaliações de compra e classifica o texto como positivo ou negativo.
-Se o score ficar abaixo do limiar, o Crivo recomenda que uma pessoa leia o texto.
+O Crivo classifica avaliações de compra como positivas ou negativas.
+Recomenda revisão humana se o score ficar abaixo do limiar ou se não
+reconhecer nenhum termo do comentário.
 
 Na [demonstração](https://oyogi.github.io/crivo/), envie o comentário do fone.
-O recibo indica **revisão**. Selecione um termo do gráfico para ver onde ele
-aparece no comentário. A análise roda no navegador e o texto fica na aba.
+O recibo indica **revisão**. Selecione “mas dá” para localizar a expressão no
+texto. Depois, edite o comentário, envie de novo e abra **Comparar com a versão
+anterior**. A análise roda no navegador e os textos ficam na aba.
 
 [![Testar o Crivo. O recibo do fone mostra o score de 0,5078, recomenda revisão e destaca a expressão “mas dá”.](docs/images/crivo-recibo.jpg)](https://oyogi.github.io/crivo/)
 
@@ -43,7 +45,7 @@ mesmo com uma parcela menor de decisões automáticas. Antes de usar o Crivo em
 outra loja, seria preciso validar o limiar com dados dela.
 
 O erro mede a divergência entre a classificação e a nota do comprador.
-O estudo não mediu o acerto dos revisores.
+O estudo não mediu o acerto dos revisores. [Reproduzir a tabela com um comando](docs/verificacao.md#conferir-os-resultados-do-site).
 
 ## Como o modelo funciona
 
@@ -78,10 +80,12 @@ baixa o modelo do site e confere o SHA-256. Para rodar os testes, use
 O treino atual desempata termos por ordem alfabética. Essa mudança explica a
 [pequena diferença em relação ao modelo publicado](docs/verificacao.md#treino-local-com-desempate-lexical).
 
-Para testar em lote, encerre a demonstração com <kbd>Ctrl</kbd> + <kbd>C</kbd>
-e use as três [avaliações de exemplo](examples/lote.jsonl) com o modelo baixado.
+Para testar as três [avaliações de exemplo](examples/lote.jsonl) pelo terminal,
+baixe o modelo e execute o monitor. Se já usou a demonstração local, o primeiro
+comando só confere o arquivo existente.
 
 ```bash
+uv run --locked crivo download --model
 uv run --locked crivo monitor examples/lote.jsonl --model artifacts/release-0.3.0.pkl
 ```
 

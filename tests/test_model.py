@@ -136,6 +136,44 @@ def test_metrics_exclude_unknowns_and_handle_total_abstention():
     assert wilson_upper(0, 100) > 0
 
 
+@pytest.mark.parametrize(
+    "labels, probabilities, known",
+    [
+        ([1, 0], [[0.95], [0.05]], [True, True]),
+        ([1, 0], [0.95], [True, True]),
+        ([1, 0], [0.95, 0.05], [True]),
+        ([[1], [0]], [0.95, 0.05], [True, True]),
+    ],
+)
+def test_policy_rejects_broadcasting(labels, probabilities, known):
+    with pytest.raises(ValueError, match="vetores do mesmo tamanho"):
+        policy_metrics(labels, probabilities, known, 0.81)
+
+
+@pytest.mark.parametrize("threshold", [np.nan, True, 0.49, np.array([[0.8], [0.85]])])
+def test_policy_rejects_invalid_thresholds(threshold):
+    with pytest.raises(ValueError, match="limiar inválido"):
+        policy_metrics([1, 0], [0.95, 0.05], [True, True], threshold)
+
+
+@pytest.mark.parametrize(
+    "labels, probabilities, known, message",
+    [
+        ([2], [0.95], [True], "rótulos"),
+        ([1], [0.95], [None], "vocabulário"),
+        ([1], [np.nan], [True], "probabilidades"),
+        ([1], [np.inf], [True], "probabilidades"),
+        ([1], [1.05], [True], "probabilidades"),
+        ([0], [-0.05], [True], "probabilidades"),
+    ],
+)
+def test_threshold_selection_requires_valid_inputs(
+    labels, probabilities, known, message
+):
+    with pytest.raises(ValueError, match=message):
+        select_threshold(labels, probabilities, known)
+
+
 def test_batch_rejects_empty_input_and_reports_unknown_text(fitted_model):
     with pytest.raises(ValueError, match="pelo menos um"):
         batch_signals(fitted_model, [], 0.8)
@@ -255,6 +293,21 @@ def test_invalid_bundle_values(tmp_path, fitted_model, change):
         "threshold": 0.81,
         "sklearn_version": sklearn.__version__,
         **change,
+    }
+    path = tmp_path / "model.pkl"
+    path.write_bytes(pickle.dumps(bundle))
+    with pytest.raises(ValueError, match="modelo incompleto ou inválido"):
+        load_bundle(path)
+
+
+@pytest.mark.parametrize("field", ["coef_", "intercept_"])
+@pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
+def test_bundle_rejects_nonfinite_parameters(tmp_path, fitted_model, field, value):
+    getattr(fitted_model["classifier"], field).flat[0] = value
+    bundle = {
+        "model": fitted_model,
+        "threshold": 0.81,
+        "sklearn_version": sklearn.__version__,
     }
     path = tmp_path / "model.pkl"
     path.write_bytes(pickle.dumps(bundle))
