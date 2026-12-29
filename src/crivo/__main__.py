@@ -3,16 +3,35 @@
 import argparse
 import json
 from collections.abc import Iterator
+from http.client import HTTPException
 from pathlib import Path
+from urllib.error import URLError
 
 from .artifacts import RELEASE_MODEL, default_model, ensure_model
 from .data import download
 from .model import DEFAULT_TARGET_ERROR, MAX_TEXT_CHARS, batch_signals, predict
 from .train import load_bundle, run
 
+DEFAULT_CSV = Path("data/B2W-Reviews01.csv")
+
+
+def fetch(path: Path, *, model: bool) -> Path:
+    try:
+        return ensure_model(path) if model else download(path)
+    except (HTTPException, URLError, TimeoutError, ConnectionError) as error:
+        raise ValueError(
+            "download interrompido. Confira a conexão e tente novamente."
+        ) from error
+
 
 def read_texts(path: Path) -> Iterator[str]:
-    with path.open("rb") as handle:
+    try:
+        source = path.open("rb")
+    except FileNotFoundError as error:
+        raise ValueError(
+            f"lote não encontrado em {path}. Confira o caminho do JSONL."
+        ) from error
+    with source as handle:
         for number, line in enumerate(handle, 1):
             if not line.strip():
                 continue
@@ -60,13 +79,27 @@ def monitor_file(path: Path, bundle: dict) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="classifica avaliações ou pede revisão"
+        description="classifica avaliações ou pede revisão",
+        epilog="Para começar, rode 'crivo demo'. Para usar só o terminal, rode 'crivo download --model'.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    get = commands.add_parser("download", help="baixa e confere o corpus original")
-    get.add_argument("--csv", type=Path, default=Path("data/B2W-Reviews01.csv"))
+    get = commands.add_parser(
+        "download", help="baixa e confere a base B2W ou o modelo publicado"
+    )
+    target = get.add_mutually_exclusive_group()
+    target.add_argument(
+        "--csv",
+        type=Path,
+        default=DEFAULT_CSV,
+        help="destino da base B2W (padrão %(default)s)",
+    )
+    target.add_argument(
+        "--model",
+        action="store_true",
+        help=f"baixa somente o modelo publicado em {RELEASE_MODEL}",
+    )
     train = commands.add_parser("train", help="treina, escolhe limiar e avalia")
-    train.add_argument("--csv", type=Path, default=Path("data/B2W-Reviews01.csv"))
+    train.add_argument("--csv", type=Path, default=DEFAULT_CSV)
     train.add_argument("--artifacts", type=Path, default=Path("artifacts"))
     train.add_argument("--reports", type=Path, help="padrão: <artifacts>/reports")
     train.add_argument(
@@ -76,13 +109,22 @@ def main():
         help="meta de erro na validação (padrão %(default)s)",
     )
     infer = commands.add_parser("predict", help="classifica um texto")
-    infer.add_argument("text")
-    monitor = commands.add_parser("monitor", help="compara sinais de um lote jsonl")
-    monitor.add_argument("input", type=Path)
-    serve = commands.add_parser("serve", help="abre uma demo local no navegador")
-    serve.add_argument("--port", type=int, default=8000)
-    demo = commands.add_parser("demo", help="abre a demo com o modelo publicado")
-    demo.add_argument("--port", type=int, default=8000)
+    infer.add_argument(
+        "text", metavar="TEXTO", help="comentário de até 10 mil caracteres"
+    )
+    monitor = commands.add_parser("monitor", help="compara sinais de um lote JSONL")
+    monitor.add_argument(
+        "input", type=Path, metavar="JSONL", help="um objeto com o campo text por linha"
+    )
+    serve = commands.add_parser("serve", help="inicia a interface com um modelo local")
+    demo = commands.add_parser("demo", help="inicia a interface com o modelo publicado")
+    for cmd in (serve, demo):
+        cmd.add_argument(
+            "--port",
+            type=int,
+            default=8000,
+            help="porta local (padrão %(default)s). Use 0 para escolher uma porta livre.",
+        )
     demo.add_argument(
         "--model", type=Path, default=RELEASE_MODEL, help="cópia da release verificada"
     )
@@ -93,14 +135,14 @@ def main():
         parser.error("a porta deve estar entre 0 e 65535")
     try:
         if args.command == "download":
-            print(download(args.csv))
+            print(fetch(RELEASE_MODEL if args.model else args.csv, model=args.model))
         elif args.command == "train":
             reports = args.reports or args.artifacts / "reports"
             result = run(args.csv, args.artifacts, reports, args.target_error)
             print(json.dumps(result["test"], indent=2, ensure_ascii=False))
         else:
             if args.command == "demo":
-                ensure_model(args.model)
+                fetch(args.model, model=True)
             path = args.model or default_model()
             bundle = load_bundle(path)
             if args.command == "predict":

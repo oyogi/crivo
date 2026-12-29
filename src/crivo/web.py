@@ -1,5 +1,6 @@
 """demo local sem dependências extras, persistência ou logs dos textos."""
 
+import errno
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
@@ -136,8 +137,19 @@ def make_handler(bundle: dict):
 
 
 def serve(bundle: dict, port: int = 8000):
-    with ThreadingHTTPServer(("127.0.0.1", port), make_handler(bundle)) as server:
-        print(f"demo em http://127.0.0.1:{server.server_port}; ctrl+c para sair")
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(bundle))
+    except OSError as error:
+        if error.errno != errno.EADDRINUSE:
+            raise
+        raise ValueError(
+            f"a porta {port} já está em uso. Use --port 0 para escolher uma porta livre."
+        ) from error
+    with server:
+        print(
+            f"demo em http://127.0.0.1:{server.server_port} (Ctrl+C para sair)",
+            flush=True,
+        )
         try:
             server.serve_forever()
         except KeyboardInterrupt:

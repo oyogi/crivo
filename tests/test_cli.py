@@ -1,11 +1,16 @@
 """entradas de lote inválidas precisam produzir erro legível, sem traceback."""
 
+import hashlib
+import io
 import pickle
 import sys
+from http.client import IncompleteRead
+from pathlib import Path
 
 import pytest
 
 from crivo import __main__ as cli
+from crivo import artifacts, data
 
 
 def test_missing_model_suggests_how_to_get_it(tmp_path, monkeypatch, capsys):
@@ -14,7 +19,94 @@ def test_missing_model_suggests_how_to_get_it(tmp_path, monkeypatch, capsys):
     with pytest.raises(SystemExit) as error:
         cli.main()
     assert error.value.code == 1
-    assert "crivo demo" in capsys.readouterr().err
+    message = capsys.readouterr().err
+    assert "crivo download --model" in message and "crivo demo" in message
+
+
+def test_download_model_keeps_local_training_and_reuses_cache(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.chdir(tmp_path)
+    local = artifacts.LOCAL_MODEL
+    local.parent.mkdir()
+    local.write_bytes(b"treino existente")
+    content = b"publicado"
+    monkeypatch.setattr(artifacts, "MODEL_SHA256", hashlib.sha256(content).hexdigest())
+    monkeypatch.setattr(
+        artifacts, "urlopen", lambda *args, **kwargs: io.BytesIO(content)
+    )
+    monkeypatch.setattr(sys, "argv", ["crivo", "download", "--model"])
+    cli.main()
+    assert capsys.readouterr().out.strip() == str(artifacts.RELEASE_MODEL)
+    assert artifacts.RELEASE_MODEL.read_bytes() == content
+    assert local.read_bytes() == b"treino existente"
+    assert artifacts.default_model() == local
+    assert not cli.DEFAULT_CSV.exists()
+    monkeypatch.setattr(
+        artifacts, "urlopen", lambda *args, **kwargs: pytest.fail("acessou a rede")
+    )
+    cli.main()
+    artifacts.RELEASE_MODEL.write_bytes(b"alterado")
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 1
+    assert "não corresponde" in capsys.readouterr().err
+    assert artifacts.RELEASE_MODEL.read_bytes() == b"alterado"
+
+
+@pytest.mark.parametrize(
+    "args, expected",
+    [([], cli.DEFAULT_CSV), (["--csv", "copia.csv"], Path("copia.csv"))],
+)
+def test_download_uses_csv_by_default(monkeypatch, args, expected):
+    paths = []
+    monkeypatch.setattr(cli, "download", paths.append)
+    monkeypatch.setattr(sys, "argv", ["crivo", "download", *args])
+    cli.main()
+    assert paths == [expected]
+
+
+def test_download_requires_only_one_target(monkeypatch):
+    monkeypatch.setattr(
+        sys, "argv", ["crivo", "download", "--csv", "base.csv", "--model"]
+    )
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "args, module, target",
+    [
+        (["download", "--model"], artifacts, artifacts.RELEASE_MODEL),
+        (["demo"], artifacts, artifacts.RELEASE_MODEL),
+        (["download"], data, cli.DEFAULT_CSV),
+    ],
+)
+def test_incomplete_download_cleans_up(
+    tmp_path, monkeypatch, capsys, args, module, target
+):
+    class Incomplete(io.BytesIO):
+        def read(self, size):
+            if self.tell():
+                raise IncompleteRead(b"")
+            return super().read(size)
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        module, "urlopen", lambda *args, **kwargs: Incomplete(b"parcial")
+    )
+    monkeypatch.setattr(sys, "argv", ["crivo", *args])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 1
+    assert "download interrompido" in capsys.readouterr().err
+    assert list(target.parent.iterdir()) == []
+
+
+def test_missing_monitor_batch_mentions_jsonl(tmp_path):
+    with pytest.raises(ValueError, match="lote não encontrado.*JSONL"):
+        next(cli.read_texts(tmp_path / "ausente.jsonl"))
 
 
 def test_missing_corpus_suggests_how_to_get_it(tmp_path, monkeypatch, capsys):
@@ -55,8 +147,6 @@ def test_modelo_incompleto_sem_traceback(tmp_path, monkeypatch, capsys, conteudo
 
 
 def test_default_training_keeps_published_files_separate(tmp_path, monkeypatch):
-    from pathlib import Path
-
     from crivo.artifacts import RELEASE_MODEL
 
     monkeypatch.chdir(tmp_path)

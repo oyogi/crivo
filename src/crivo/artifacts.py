@@ -31,8 +31,9 @@ def model_bytes(path: Path) -> bytes:
         data = path.read_bytes()
     except FileNotFoundError as error:
         raise ValueError(
-            f"modelo ausente em {path}. Rode 'crivo demo' para baixar a versão "
-            "publicada ou indique um treino local com --model."
+            f"modelo ausente em {path}. Rode 'crivo download --model' para baixar "
+            "a versão publicada, 'crivo demo' para abrir a interface ou indique "
+            "um treino local com --model."
         ) from error
     if RELEASE_MODEL.name in (path.name, path.resolve().name):
         if hashlib.sha256(data).hexdigest() != MODEL_SHA256:
