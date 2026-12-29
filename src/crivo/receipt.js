@@ -27,12 +27,14 @@ function findTerm(tokens, name) {
     const start = tokens[i].start;
     const end = tokens[i + words.length - 1].end;
     if (last && start < last.end) last.end = end;
-    else ranges.push({ start, end });
+    else ranges.push({ start, end, firstEnd: end });
   }
   return ranges;
 }
 
-function markTerm(text, ranges, trigger) {
+const termPrompt = document.getElementById("term-hint").textContent;
+
+function markTerm(text, ranges, trigger, term) {
   const copy = get("review-copy");
   const pressed = trigger.getAttribute("aria-pressed") === "true";
   for (const button of get("terms").querySelectorAll("button")) {
@@ -40,6 +42,7 @@ function markTerm(text, ranges, trigger) {
   }
   copy.textContent = text;
   if (pressed) {
+    get("term-hint").textContent = termPrompt;
     get("announcement").textContent = "Destaque removido.";
     return;
   }
@@ -56,12 +59,14 @@ function markTerm(text, ranges, trigger) {
   if (copy.classList.contains("short")) get("expand-copy").click();
   const first = copy.querySelector("mark");
   first.scrollIntoView({ block: "nearest" });
-  get("announcement").textContent =
-    "Destaque no comentário original. " + first.textContent + ".";
+  const info = "O modelo leu “" + term + "”.";
+  get("term-hint").textContent = info;
+  get("announcement").textContent = "Trecho destacado. " + info;
 }
 
 function termsTable(terms, text) {
   const tokens = reviewTokens(text);
+  get("term-hint").textContent = termPrompt;
   get("term-hint").hidden = true;
   const rows = get("terms");
   rows.replaceChildren();
@@ -74,11 +79,14 @@ function termsTable(terms, text) {
     if (ranges.length) {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = term.termo;
+      const { start, firstEnd } = ranges[0];
+      // palavras de uma letra podem separar dois termos por muitos caracteres
+      button.textContent =
+        firstEnd - start <= 48 ? text.slice(start, firstEnd).replace(/\s+/gu, " ") : term.termo;
       button.setAttribute("aria-pressed", "false");
       button.setAttribute("aria-controls", "review-copy");
-      button.setAttribute("aria-describedby", "term-hint");
-      button.addEventListener("click", () => markTerm(text, ranges, button));
+      button.setAttribute("aria-description", "Destacar no comentário. Termo do modelo “" + term.termo + "”.");
+      button.addEventListener("click", () => markTerm(text, ranges, button, term.termo));
       name.append(button);
       get("term-hint").hidden = false;
     } else {
@@ -113,11 +121,41 @@ function describe(data) {
       return "O modelo ficou dividido entre elogio e crítica. A loja precisa ler o comentário para decidir.";
     return "O resultado ficou abaixo do mínimo para decidir. A loja precisa ler o comentário antes de classificá-lo.";
   }
-  return (
-    "O resultado atingiu o mínimo para a decisão automática. O termo de maior peso foi “" +
-    data.termos[0].termo +
-    "”."
-  );
+  const strongest = data.termos[0];
+  if (!strongest?.peso) return "O score atingiu o mínimo para a classificação automática.";
+  const phrase = get("terms").querySelector("th").textContent;
+  if (strongest.direcao !== data.decisao)
+    return "“" + phrase + "” favoreceu a leitura " + strongest.direcao +
+      ", mas o conjunto do comentário pesou mais para a " + data.decisao + ".";
+  return "“" + phrase + "” foi o trecho que mais pesou nessa classificação.";
+}
+
+function scoreLabel(data) {
+  if (data.score === null || data.limiar > 1) return "";
+  const rounded = decimal(data.score);
+  const threshold = decimal(data.limiar);
+  return data.motivo === "score_baixo" && rounded === threshold ? "< " + threshold : rounded;
+}
+
+function compareReviews(previous, current) {
+  const comparison = get("comparison");
+  const sameText = previous?.text === current.text;
+  comparison.open = false;
+  comparison.hidden = !previous || (sameText && previous.rating === current.rating);
+  get("before-text").textContent = "";
+  get("after-text").textContent = "";
+  if (comparison.hidden) return;
+  get("same-comment").hidden = !sameText;
+  const names = { positiva: "Positiva", negativa: "Negativa", revisar: "Revisão" };
+  for (const [key, version] of [["before", previous], ["after", current]]) {
+    const { data, text, rating } = version;
+    const decision = get(key + "-decision");
+    decision.dataset.decision = data.decisao;
+    const score = scoreLabel(data);
+    decision.textContent = names[data.decisao] + (score ? " · Score " + score : " · Sem score");
+    const note = rating ? rating + (rating === 1 ? " estrela" : " estrelas") : "Sem nota";
+    get(key + "-text").textContent = sameText ? note : text;
+  }
 }
 
 function renderStars(element, rating) {
@@ -128,13 +166,15 @@ function renderStars(element, rating) {
   element.setAttribute("aria-label", rating ? rating + " de 5 estrelas" : "Sem nota");
 }
 
-function renderReceipt(data, { text, rating, order, note }) {
+function renderReceipt(data, { text, rating, order, note, previous }) {
   const names = {
     positiva: "Avaliação positiva",
     negativa: "Avaliação negativa",
     revisar: "Revisão recomendada",
   };
   result.dataset.decision = data.decisao;
+  termsTable(data.termos, text);
+  compareReviews(previous, { data, text, rating });
   get("decision").textContent = names[data.decisao];
   get("reason").textContent = describe(data);
   get("case-note").hidden = !note;
@@ -161,17 +201,12 @@ function renderReceipt(data, { text, rating, order, note }) {
       " diverge da classificação do texto. Vale conferir as duas informações."
     : "";
   get("evidence").hidden = !data.termos.length;
-  get("meter").hidden = data.score === null || data.limiar > 1;
+  const score = scoreLabel(data);
+  get("meter").hidden = !score;
+  get("score").textContent = score;
+  get("threshold").textContent = score ? decimal(data.limiar) : "";
   if (!get("meter").hidden) {
-    const threshold = decimal(data.limiar);
-    const rounded = decimal(data.score);
-    get("score").textContent =
-      data.motivo === "score_baixo" && rounded === threshold ? "< " + threshold : rounded;
-    get("threshold").textContent = threshold;
     get("meter").style.setProperty("--cut", (data.limiar - 0.5) * 200 + "%");
     get("meter").style.setProperty("--position", (data.score - 0.5) * 200 + "%");
-  } else {
-    get("score").textContent = get("threshold").textContent = "";
   }
-  termsTable(data.termos, text);
 }

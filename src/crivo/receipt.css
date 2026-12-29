@@ -253,6 +253,50 @@ thead th {
 .bounds {
   font-size: 0.78rem;
 }
+#comparison {
+  margin-top: 0.75rem;
+  border-block: 1px dashed #bcb7a7;
+}
+#comparison[open] {
+  padding-bottom: 1rem;
+}
+#same-comment {
+  margin-bottom: 0.8rem;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+.version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+}
+.version + .version {
+  margin-top: 1rem;
+}
+.version h2 {
+  font: 600 0.77rem/1.4 var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.version p {
+  font-size: 0.9rem;
+  font-weight: 625;
+  color: var(--ochre);
+}
+.version [data-decision="positiva"] {
+  color: var(--positive);
+}
+.version [data-decision="negativa"] {
+  color: var(--negative);
+}
+.version blockquote {
+  width: 100%;
+  font: 500 1.05rem/1.4 var(--serif);
+  white-space: pre-wrap;
+}
 #evidence {
   margin-top: 1rem;
 }

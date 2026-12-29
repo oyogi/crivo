@@ -37,9 +37,23 @@
         <div class="bounds" aria-hidden="true"><span>0,50</span><span>1,00</span></div>
       </div>
     </div>
+    <details id="comparison" hidden>
+      <summary>Comparar com a versão anterior</summary>
+      <p id="same-comment" hidden>Só a nota mudou. O modelo usa apenas o texto.</p>
+      <div class="version">
+        <h2>Antes</h2>
+        <p id="before-decision"></p>
+        <blockquote id="before-text" dir="auto"></blockquote>
+      </div>
+      <div class="version">
+        <h2>Agora</h2>
+        <p id="after-decision"></p>
+        <blockquote id="after-text" dir="auto"></blockquote>
+      </div>
+    </details>
     <div id="evidence">
       <h2>O que pesou na decisão</h2>
-      <p id="term-hint">Selecione um termo para destacá-lo no comentário.</p>
+      <p id="term-hint">Selecione uma expressão para vê-la no comentário.</p>
       <table>
         <caption class="sr">Termos com maior contribuição para o modelo</caption>
         <thead>
@@ -58,6 +72,7 @@
         <p>O Crivo só lê o comentário. A nota e o produto ficam de fora. O <strong>score</strong> indica quanto o modelo prefere uma das classes. Varia de 0,50 a 1 e não foi calibrado como chance de acerto.</p>
         <p>O <strong>limiar</strong> é o mínimo para classificar automaticamente. Sem termos conhecidos, o Crivo recomenda revisão e omite o score.</p>
         <p>As barras comparam até cinco contribuições deste texto. Pesos negativos favorecem a classe negativa, positivos favorecem a positiva. O cálculo inclui todos os termos reconhecidos e um valor inicial.</p>
+        <p>O modelo ignora acentos, pontuação e palavras de uma letra. Selecione uma expressão para conferir como ela entrou no cálculo.</p>
       </div>
     </details>
   </div>
