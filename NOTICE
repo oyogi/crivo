@@ -1,0 +1,10 @@
+A licença MIT em LICENSE cobre o código do Crivo.
+
+O corpus B2W-Reviews01, os modelos treinados a partir dele, os dados da
+Olist e os relatórios derivados estão sob CC BY-NC-SA 4.0.
+Consulte os créditos e as condições de uso em docs/dados.md.
+https://github.com/oyogi/crivo/blob/main/docs/dados.md
+
+As fontes Newsreader e Public Sans estão sob SIL Open Font License 1.1.
+Os avisos de cada fonte acompanham os arquivos em src/crivo/fonts no
+repositório e em crivo/fonts no pacote instalado.

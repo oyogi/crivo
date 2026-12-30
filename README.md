@@ -100,7 +100,8 @@ de textos curtos e de textos sem termos conhecidos com as taxas de referência.
 
 ## Licenças e contribuições
 
-[Código MIT](LICENSE). [Dados, modelos e relatórios](docs/dados.md) sob CC BY-NC-SA 4.0,
-com dados da B2W Digital e da Olist. [Créditos da interface](docs/fontes.md).
+O [código](LICENSE) usa a licença MIT. Os [dados da B2W e da Olist, os modelos
+e os relatórios derivados](docs/dados.md) estão sob CC BY-NC-SA 4.0.
+As [fontes da interface](docs/fontes.md) usam a SIL Open Font License 1.1.
 
 [Relatório do teste](reports/resultado.md) · [Como contribuir](CONTRIBUTING.md) · [Relatar um problema](https://github.com/oyogi/crivo/issues/new?template=bug.yml) · [Segurança](SECURITY.md)
