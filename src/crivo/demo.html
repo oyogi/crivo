@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
-    <meta name="description" content="Escreva uma avaliação de compra e veja como o Crivo identifica elogios, críticas e comentários que pedem revisão.">
-    <title>Avaliar compra · Crivo</title>
+    <meta name="description" content="Teste o modelo de análise de sentimentos em português. Escreva uma avaliação de compra e veja quais expressões pesaram na decisão.">
+    <title>Crivo · Análise de sentimentos em português</title>
     @@head@@
     <link rel="icon" href="/mark.svg" type="image/svg+xml">
   </head>
@@ -22,7 +22,10 @@
     <a class="skip" href="#main">Pular para o conteúdo</a>
     <header>
       <div class="masthead shell">
-        <a class="brand" href="/" data-page aria-label="Crivo, início">@@wordmark@@</a>
+        <div class="identity">
+          <a class="brand" href="/" data-page aria-label="Crivo, início">@@wordmark@@</a>
+          <p>Análise de sentimentos em português</p>
+        </div>
         <nav aria-label="Principal">
           <a href="/" data-page>Avaliar compra</a>
           <a href="/exemplos" data-page>Exemplos</a>
@@ -121,7 +124,7 @@
               <p id="error" role="alert" hidden></p>
               <button id="submit" type="submit" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter"
                 title="Enviar com Ctrl + Enter ou ⌘ + Enter">
-                <span id="verb">Enviar avaliação</span>
+                <span id="verb">Enviar e ver análise</span>
                 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
               </button>
             </form>
@@ -145,12 +148,18 @@
     <dialog id="about" aria-labelledby="about-title">
       <form method="dialog"><button aria-label="Fechar explicação" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>
       <h2 id="about-title">Como funciona</h2>
-      <ol>
-        <li><strong>Escolha uma compra.</strong> Os pedidos são fictícios. Para cada item, separamos um comentário real da B2W sobre aquele tipo de produto, com a nota original.</li>
-        <li><strong>Escreva sua opinião.</strong> Você pode editar o exemplo ou começar do zero. A nota é opcional. Use Ctrl + Enter ou ⌘ + Enter para enviar.</li>
-        <li><strong>Veja a análise da loja.</strong> Só o comentário entra no modelo. Em caso de dúvida, o Crivo pede revisão. Edite o comentário e envie de novo para comparar as duas versões.</li>
-      </ol>
-      <p>Os rascunhos ficam nesta aba até você recarregar ou fechar a página.</p>
+      <p>O Crivo usa <strong>TF-IDF</strong> para dar peso às palavras e expressões do comentário. A <strong>regressão logística</strong> combina esses pesos para classificar a avaliação como positiva ou negativa.</p>
+      <p>Quando o score fica abaixo do mínimo ou o modelo não reconhece nenhum termo, o Crivo recomenda revisão humana.</p>
+      <div class="experiment">
+        <img src="/products/tenis.svg" alt="">
+        <h3>A nota muda a análise?</h3>
+        <p>Experimente dar cinco estrelas e depois uma só, mantendo o mesmo comentário.</p>
+        <button type="button" class="primary" id="try-stars" data-use="tenis">
+          Testar com o tênis
+          <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+        </button>
+      </div>
+      <p class="fine-print">Os pedidos são fictícios e os comentários dos três produtos vêm da B2W. Os rascunhos ficam nesta aba até você recarregar ou fechar a página.</p>
     </dialog>
     <dialog id="lightbox" aria-label="Ilustração ampliada do produto">
       <form method="dialog"><button aria-label="Fechar ilustração" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>

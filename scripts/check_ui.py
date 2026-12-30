@@ -32,6 +32,9 @@ def audit(page, axe):
 def check_shop(page):
     field = page.get_by_role("textbox", name="Seu comentário")
     expect(field).to_be_visible()
+    expect(page).to_have_title("Crivo · Análise de sentimentos em português")
+    expect(page.locator("header p")).to_have_text("Análise de sentimentos em português")
+    expect(page.locator("#submit")).to_have_accessible_name("Enviar e ver análise")
     expect(page.locator("footer #guide")).to_have_text("Nada será publicado.")
     expect(field).to_have_accessible_description("Nada será publicado. 86 / 10.000")
     expect(page.locator("#result")).to_be_hidden()
@@ -140,6 +143,7 @@ def check_history(page):
 
     page.on("request", capture)
     page.get_by_role("link", name="Exemplos").click()
+    expect(page).to_have_title("Exemplos · Crivo")
     page.get_by_role("button", name="Nota 3").click()
     trigger = page.get_by_role("button", name="Analisar fone sem fio Onda")
     trigger.press("Enter")
@@ -160,6 +164,60 @@ def check_history(page):
     page.remove_listener("request", capture)
     page.get_by_role("link", name="Avaliar compra").click()
     expect(field).to_have_value("rascunho pessoal")
+    expect(page).to_have_title("Crivo · Análise de sentimentos em português")
+
+
+def check_guide(page, axe=None):
+    field = page.locator("#text")
+    field.fill("rascunho antes do teste")
+    sample = page.locator("#tenis blockquote").text_content()
+    posts = []
+
+    def capture(request):
+        if request.method == "POST":
+            posts.append(request.post_data_json)
+
+    page.on("request", capture)
+    page.get_by_role("button", name="Como funciona").press("Enter")
+    dialog = page.get_by_role("dialog", name="Como funciona")
+    expect(dialog).to_contain_text("TF-IDF")
+    expect(dialog).to_contain_text("regressão logística")
+    audit(page, axe)
+    dialog.get_by_role("button", name="Testar com o tênis").press("Enter")
+    expect(dialog).to_be_hidden()
+    expect(page.locator("#decision")).to_be_focused()
+    expect(page.locator("#analysis-label")).to_have_text("Análise do modelo")
+    expect(page.locator("#review-copy")).to_have_text(sample)
+    expect(page.locator("#stars-copy")).to_have_accessible_name("5 de 5 estrelas")
+    expect(page.locator("#conflict")).to_be_hidden()
+    score = page.locator("#score").text_content()
+    assert score
+    page.keyboard.press("Tab")
+    change = page.get_by_role("button", name="Trocar para 1 estrela")
+    expect(change).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator("#same-comment")).to_be_visible()
+    expect(page.locator("#review-copy")).to_have_text(sample)
+    expect(page.locator("#stars-copy")).to_have_accessible_name("1 de 5 estrelas")
+    expect(page.locator("#conflict")).to_contain_text("1 estrela")
+    expect(page.locator("#before-rating")).to_have_text("5 estrelas")
+    expect(page.locator("#after-rating")).to_have_text("1 estrela")
+    for version in ("before", "after"):
+        expect(page.locator(f"#{version}-decision")).to_have_text(
+            f"Positiva · Score {score}"
+        )
+    expect(change).to_be_hidden()
+    audit(page, axe)
+    page.go_back()
+    expect(field).to_have_value("rascunho antes do teste")
+    page.go_forward()
+    expect(page.locator("#same-comment")).to_be_visible()
+    page.get_by_role("link", name="Avaliar compra").click()
+    expect(field).to_have_value("rascunho antes do teste")
+    page.remove_listener("request", capture)
+    assert posts == (
+        [] if page.locator("#offline-model").count() else [{"text": sample}] * 2
+    )
 
 
 def check_comparison(page, axe=None):
@@ -185,10 +243,9 @@ def check_comparison(page, axe=None):
     edit.click()
     page.get_by_role("radio", name="1 estrela, péssima").check()
     submit.click()
-    summary.click()
     expect(page.locator("#same-comment")).to_be_visible()
-    expect(page.locator("#before-text")).to_have_text("5 estrelas")
-    expect(page.locator("#after-text")).to_have_text("1 estrela")
+    expect(page.locator("#before-rating")).to_have_text("5 estrelas")
+    expect(page.locator("#after-rating")).to_have_text("1 estrela")
     before = page.locator("#before-decision").text_content()
     expect(page.locator("#after-decision")).to_have_text(before)
     page.locator('[data-item="tenis"]').click()
@@ -219,6 +276,7 @@ def check_requests(page):
             field.press("Escape")
             expect(page.locator("#announcement")).to_have_text("Análise cancelada.")
         expect(page.locator("#form")).to_have_attribute("aria-busy", "false")
+        expect(page.locator("#submit")).to_have_accessible_name("Enviar e ver análise")
         expect(page.locator("#result")).to_be_hidden()
     for route in pending:
         route.abort()
@@ -271,6 +329,14 @@ def check_layout(page, url, axe):
                     "document.documentElement.scrollWidth <= innerWidth"
                 ), (width, scale, path)
                 if path == "/":
+                    page.locator("#help").click()
+                    assert page.locator("#about").evaluate(
+                        "dialog => dialog.scrollWidth <= dialog.clientWidth"
+                    ), (width, scale)
+                    assert page.locator("#about-title").evaluate(
+                        "el => el.offsetHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight) + 1"
+                    ), (width, scale)
+                    page.keyboard.press("Escape")
                     assert page.evaluate("""() => {
                         const star = document.querySelector(".stars svg").getBoundingClientRect();
                         const clear = document.querySelector("#unrate").getBoundingClientRect();
@@ -281,6 +347,13 @@ def check_layout(page, url, axe):
                         return star.bottom < next.top && nav.bottom < photo.top
                             && clear.right <= card.right && clear.bottom < next.top;
                     }"""), (width, scale)
+                    page.locator("#text").fill(
+                        page.locator("#tenis blockquote").text_content()
+                    )
+                    page.locator("#submit").click()
+                    expect(page.locator("#decision")).to_be_focused()
+                    expect(page.locator("#decision")).to_be_in_viewport()
+                    page.locator("#edit").click()
 
 
 def check_portable(page, texts, labels):
@@ -326,6 +399,7 @@ def check_portable(page, texts, labels):
     expect(page.locator("#samples")).to_be_visible()
     page.get_by_role("link", name="Avaliar compra").click()
     check_history(page)
+    check_guide(page)
     check_comparison(page)
     assert requests == [site, site]
 
@@ -335,8 +409,8 @@ def main():
     parser.add_argument("--axe", type=Path, help="caminho de axe.min.js")
     args = parser.parse_args()
     axe = args.axe.read_text(encoding="utf-8") if args.axe else None
-    texts = ["produto ótimo"] * 6 + ["produto péssimo"] * 6
-    labels = [1] * 6 + [0] * 6
+    texts = ["produto ótimo", "adorei", "produto péssimo", "detestei"] * 6
+    labels = [1, 1, 0, 0] * 6
     model = build_model().fit(texts, labels)
     handler = make_handler({"model": model, "threshold": 0.81})
     with (
@@ -354,6 +428,7 @@ def main():
                 page.goto(url)
                 check_shop(page)
                 check_history(page)
+                check_guide(page, axe)
                 check_requests(page)
                 page.goto(url)
                 check_comparison(page, axe)
