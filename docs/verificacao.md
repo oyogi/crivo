@@ -80,8 +80,9 @@ realce de termos e o conteúdo da requisição HTTP. Também verifica o limite
 em bytes, o aviso de divergência, o arredondamento na fronteira, a ausência
 de vocabulário e o texto ampliado a 200% em telas de 320 e 1.366 pixels.
 Os testes do servidor local e do HTML portátil cobrem a comparação entre
-duas versões de um comentário, a mudança isolada da nota, o início de uma
-nova avaliação e a restauração da tela ao navegar pelo histórico.
+duas versões de um comentário, o início de uma nova avaliação e a restauração
+da tela ao navegar pelo histórico. No teste do tênis, conferem se a troca da
+nota preserva o texto, a decisão, o score e o rascunho anterior ao teste.
 
 O axe-core confere regras automatizáveis de acessibilidade. A avaliação
 com pessoas que usam leitores de tela continua sendo uma etapa separada.
@@ -133,3 +134,5 @@ publica somente `index.html`. O corpus, os arquivos de treino e o HTML
 gerado ficam fora do Git. Confirme a conclusão de **Publicar Crivo** na
 [aba Actions](https://github.com/oyogi/crivo/actions) e teste a página com
 o exemplo do fone. O recibo deve recomendar revisão, com score 0,5078.
+Em **Como funciona**, teste o tênis com cinco estrelas e depois com uma.
+Confira se a comparação mostra duas classificações positivas com score 0,9999.

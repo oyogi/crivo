@@ -13,14 +13,17 @@
 
 </div>
 
-O Crivo classifica avaliações de compra como positivas ou negativas.
-Recomenda revisão humana se o score ficar abaixo do limiar ou se não
-reconhecer nenhum termo do comentário.
+O Crivo usa TF-IDF e regressão logística para classificar avaliações de compra
+como positivas ou negativas. Recomenda revisão humana se o score ficar abaixo
+do limiar ou se não reconhecer nenhum termo do comentário.
 
-Na [demonstração](https://oyogi.github.io/crivo/), envie o comentário do fone.
-O recibo indica **revisão**. Selecione “mas dá” para localizar a expressão no
-texto. Depois, edite o comentário, envie de novo e abra **Comparar com a versão
-anterior**. A análise roda no navegador e os textos ficam na aba.
+Na [demonstração](https://oyogi.github.io/crivo/), a análise roda no navegador.
+Os comentários ficam na aba.
+
+- Envie o comentário do **fone** para ver um caso de revisão. No recibo,
+  selecione “mas dá” para localizar a expressão no texto original.
+- Em **Como funciona**, escolha **Testar com o tênis**. Troque cinco
+  estrelas por uma. O score permanece em 0,9999 porque só o texto entra no modelo.
 
 [![Testar o Crivo. O recibo do fone mostra o score de 0,5078, recomenda revisão e destaca a expressão “mas dá”.](docs/images/crivo-recibo.jpg)](https://oyogi.github.io/crivo/)
 

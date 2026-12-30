@@ -77,9 +77,15 @@ Escolha **Editar avaliação** e experimente este comentário.
 > O som é excelente e a bateria dura o dia inteiro. Recomendo!
 
 Envie de novo e abra **Comparar com a versão anterior**. O novo texto recebe
-[classificação positiva e score de 0,9994](images/crivo-comparacao.jpg). Se
-mudar só as estrelas, a comparação mostra as duas notas e o mesmo resultado.
-O aviso de divergência entre nota e texto vem depois da decisão.
+[classificação positiva e score de 0,9994](images/crivo-comparacao.jpg).
+
+Para mudar só a nota, abra **Como funciona** e escolha **Testar com o tênis**.
+O comentário de cinco estrelas vem do [conjunto de treino da B2W](fontes.md).
+Ao selecionar **Trocar para 1 estrela**, a comparação abre automaticamente.
+O resultado continua positivo, com score de 0,9999. A interface sinaliza a
+divergência entre nota e texto depois da classificação. O exemplo demonstra
+quais dados entram no modelo. A avaliação de desempenho usa produtos separados
+do treino.
 
 Só a última versão enviada fica disponível para comparação. **Escrever outra
 avaliação** inicia um novo comentário sem comparação. O formulário local envia
