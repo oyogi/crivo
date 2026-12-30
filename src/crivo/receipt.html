@@ -1,10 +1,11 @@
-<section id="result" class="result" aria-labelledby="decision" hidden>
+<section id="result" class="result" aria-labelledby="analysis-label decision" hidden>
   <div class="slip-top">
-    <span class="store">
+    <span id="analysis-label">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 12v9h16v-9M2 9l2-6h16l2 6M2 9a3.33 3.33 0 0 0 6.66 0 3.34 3.34 0 0 0 6.68 0A3.33 3.33 0 0 0 22 9M9 21v-5h6v5"/>
+        <circle cx="10" cy="10" r="7.5"/>
+        <path d="m15.5 15.5 6 6M7 12v-2m3 2V7m3 5V9"/>
       </svg>
-      Visão da loja
+      Análise do modelo
     </span>
     <button type="button" id="edit">
       <svg class="icon" aria-hidden="true"><use href="#pencil"/></svg>
@@ -37,16 +38,20 @@
         <div class="bounds" aria-hidden="true"><span>0,50</span><span>1,00</span></div>
       </div>
     </div>
+    <button type="button" class="primary" id="try-one" hidden>
+      Trocar para 1 estrela
+      <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+    </button>
     <details id="comparison" hidden>
       <summary>Comparar com a versão anterior</summary>
       <p id="same-comment" hidden>Só a nota mudou. O modelo usa apenas o texto.</p>
       <div class="version">
-        <h2>Antes</h2>
+        <h2>Antes <span id="before-rating"></span></h2>
         <p id="before-decision"></p>
         <blockquote id="before-text" dir="auto"></blockquote>
       </div>
       <div class="version">
-        <h2>Agora</h2>
+        <h2>Agora <span id="after-rating"></span></h2>
         <p id="after-decision"></p>
         <blockquote id="after-text" dir="auto"></blockquote>
       </div>

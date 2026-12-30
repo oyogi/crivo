@@ -140,11 +140,13 @@ function scoreLabel(data) {
 function compareReviews(previous, current) {
   const comparison = get("comparison");
   const sameText = previous?.text === current.text;
-  comparison.open = false;
   comparison.hidden = !previous || (sameText && previous.rating === current.rating);
-  get("before-text").textContent = "";
-  get("after-text").textContent = "";
-  if (comparison.hidden) return;
+  comparison.open = sameText && !comparison.hidden;
+  if (comparison.hidden) {
+    for (const id of ["before-text", "after-text", "before-rating", "after-rating"])
+      get(id).textContent = "";
+    return;
+  }
   get("same-comment").hidden = !sameText;
   const names = { positiva: "Positiva", negativa: "Negativa", revisar: "Revisão" };
   for (const [key, version] of [["before", previous], ["after", current]]) {
@@ -154,7 +156,8 @@ function compareReviews(previous, current) {
     const score = scoreLabel(data);
     decision.textContent = names[data.decisao] + (score ? " · Score " + score : " · Sem score");
     const note = rating ? rating + (rating === 1 ? " estrela" : " estrelas") : "Sem nota";
-    get(key + "-text").textContent = sameText ? note : text;
+    get(key + "-rating").textContent = sameText ? note : "";
+    get(key + "-text").textContent = sameText ? "" : text;
   }
 }
 
@@ -198,7 +201,7 @@ function renderReceipt(data, { text, rating, order, note, previous }) {
     ? "A nota de " +
       rating +
       (rating === 1 ? " estrela" : " estrelas") +
-      " diverge da classificação do texto. Vale conferir as duas informações."
+      " diverge da classificação do texto."
     : "";
   get("evidence").hidden = !data.termos.length;
   const score = scoreLabel(data);
